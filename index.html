@@ -1,0 +1,2029 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Estratégico | Manual de Cargos Blindado</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.11.338/pdf.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f2f5;
+        }
+        .brand-text-primary { color: #003F5C; }
+        .brand-text-accent { color: #FF6361; }
+        .brand-bg-primary { background-color: #003F5C; }
+        .brand-bg-accent { background-color: #FF6361; }
+        .brand-border-accent { border-color: #FF6361; }
+        .kpi-card {
+            background-color: white;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            display: flex;
+            flex-direction: column;
+        }
+        .kpi-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -2px rgb(0 0 0 / 0.1);
+        }
+        .flowchart-step {
+            border: 2px solid #003F5C;
+            background-color: #ffffff;
+            color: #003F5C;
+        }
+        .flowchart-connector { display: none; }
+        @media (min-width: 768px) {
+            .flowchart-connector {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: #003F5C;
+                font-weight: 900;
+                font-size: 2rem;
+            }
+        }
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -31px;
+            top: 5px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background-color: #FF6361;
+            border: 4px solid #f0f2f5;
+        }
+        .timeline-line {
+            position: absolute;
+            left: -22px;
+            top: 25px;
+            bottom: 0;
+            width: 2px;
+            background-color: #003F5C;
+            opacity: 0.3;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 40vh;
+            max-height: 350px;
+        }
+        .gemini-input, .gemini-select, .gemini-textarea {
+            width: 100%;
+            border: 2px solid #d1d5db;
+            border-radius: 0.5rem;
+            padding: 0.75rem 1rem;
+            transition: border-color 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+            background-color: white;
+        }
+        .gemini-textarea {
+            min-height: 150px;
+            font-family: monospace;
+        }
+        .gemini-input:focus, .gemini-select:focus, .gemini-textarea:focus {
+            outline: none;
+            border-color: #003F5C;
+            box-shadow: 0 0 0 3px rgba(0, 63, 92, 0.2);
+        }
+        .gemini-button {
+            background-color: #FF6361;
+            color: white;
+            font-weight: bold;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            transition: background-color 0.2s ease-in-out, transform 0.2s ease-in-out;
+        }
+        .gemini-button:hover {
+            background-color: #d14f4d;
+            transform: scale(1.05);
+        }
+        .gemini-button:disabled {
+            background-color: #f9a3a2;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #FF6361;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.75);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+        }
+        .modal-content {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 0.75rem;
+            width: 90%;
+            max-width: 800px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .ia-tab {
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            color: #003F5C;
+            background-color: #e2e8f0;
+            border: 2px solid transparent;
+            transition: all 0.2s ease-in-out;
+            cursor: pointer;
+        }
+        .ia-tab:hover {
+            background-color: #cbd5e1;
+        }
+        .ia-tab.active {
+            background-color: #003F5C;
+            color: white;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+        /* Styles for the new Organizational Structure section */
+        .department-card {
+            background-color: white;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            padding: 1.5rem;
+            border-left: 5px solid #003F5C;
+            height: 100%;
+        }
+        .department-title {
+            color: #003F5C;
+            font-weight: 900;
+            font-size: 1.125rem;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #f0f2f5;
+        }
+        .role-item {
+            padding: 0.35rem 0;
+            font-size: 0.875rem;
+            border-bottom: 1px solid #eee;
+        }
+        .role-level-1 { font-weight: 900; color: #003F5C; font-size: 0.9rem; }
+        .role-level-2 { font-weight: 700; color: #1e293b; }
+        .role-level-3 { font-weight: 600; color: #334155; }
+        .role-level-4 { font-weight: 500; color: #475569; }
+        .role-level-5 { color: #64748b; }
+        .role-level-10 { color: #64748b; }
+
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #os-content-to-print, #os-content-to-print * {
+                visibility: visible;
+            }
+            #os-content-to-print {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+            }
+            .no-print {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="min-h-screen p-4 sm:p-6 md:p-8">
+        <header class="text-center mb-12">
+            <h1 class="text-4xl md:text-5xl font-black brand-text-primary uppercase tracking-wider">Dashboard Estratégico</h1>
+            <p class="text-lg md:text-xl font-light text-gray-600 mt-2">Manual de Cargos Blindado - Supermercado Índio</p>
+        </header>
+
+        <!-- SEÇÃO DE API KEY -->
+        <section id="api-key-setup" class="mb-12 kpi-card p-6 max-w-2xl mx-auto">
+            <h3 class="text-xl font-bold brand-text-primary text-center mb-4">Configuração Obrigatória (Deploy Vercel)</h3>
+            <p class="text-center text-gray-600 text-sm mb-4">Para este dashboard funcionar fora do ambiente de desenvolvimento (ex: na Vercel), você precisa de uma chave de API do Google AI Studio. Ela ficará salva **apenas no seu navegador**.</p>
+            <div class="flex flex-col sm:flex-row gap-4">
+                <input type="password" id="gemini-api-key-input" class="gemini-input flex-grow" placeholder="Cole sua chave de API aqui...">
+                <button id="save-api-key-btn" class="gemini-button">Salvar Chave</button>
+            </div>
+            <p id="api-key-status" class="text-center text-sm font-bold mt-4 text-green-600 hidden">Chave de API salva com sucesso!</p>
+             <p id="api-key-warning" class="text-center text-sm font-bold mt-4 text-red-600">Nenhuma chave de API encontrada. As ferramentas de IA estão desabilitadas.</p>
+        </section>
+        <!-- FIM DA SEÇÃO -->
+
+        <main class="max-w-7xl mx-auto">
+            <section id="manifesto" class="mb-16">
+                <h2 class="text-3xl font-bold text-center brand-text-primary mb-8">O Manifesto: Uma Ferramenta de Guerra</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <div class="kpi-card p-6 text-center">
+                        <div class="text-5xl brand-text-accent mb-3">🛡️</div>
+                        <h3 class="text-xl font-bold brand-text-primary">Defesa Jurídica</h3>
+                        <p class="text-gray-600 mt-2">Prova documental irrefutável para neutralizar litígios trabalhistas, desvio de função e equiparação salarial.</p>
+                    </div>
+                    <div class="kpi-card p-6 text-center">
+                        <div class="text-5xl brand-text-accent mb-3">🎯</div>
+                        <h3 class="text-xl font-bold brand-text-primary">Comando e Controle</h3>
+                        <p class="text-gray-600 mt-2">Ferramenta clara para líderes gerirem, avaliarem e cobrarem suas equipes com base em métricas objetivas.</p>
+                    </div>
+                    <div class="kpi-card p-6 text-center">
+                        <div class="text-5xl brand-text-accent mb-3">📈</div>
+                        <h3 class="text-xl font-bold brand-text-primary">Cultura de Performance</h3>
+                        <p class="text-gray-600 mt-2">Clareza total sobre missão, responsabilidades e como o sucesso de cada colaborador é medido.</p>
+                    </div>
+                </div>
+            </section>
+            
+            <section id="gemini-tools" class="mb-16">
+                <h2 class="text-3xl font-bold text-center brand-text-primary mb-8">Arsenal de IA Estratégica</h2>
+
+                <div class="flex flex-wrap justify-center gap-2 mb-8">
+                    <button data-tab-target="#tool-mission" class="ia-tab active">Missão</button>
+                    <button data-tab-target="#tool-disc" class="ia-tab">Perfil DISC</button>
+                    <button data-tab-target="#tool-kpi" class="ia-tab">KPIs</button>
+                    <button data-tab-target="#tool-interview" class="ia-tab">Entrevista</button>
+                    <button data-tab-target="#tool-risks" class="ia-tab">Riscos</button>
+                    <button data-tab-target="#tool-pop" class="ia-tab">Gerador de POP</button>
+                    <button data-tab-target="#tool-os" class="ia-tab">Ordem Serviço</button>
+                    <button data-tab-target="#tool-pdi" class="ia-tab">PDI</button>
+                    <button data-tab-target="#tool-feedback" class="ia-tab">Feedback</button>
+                    <button data-tab-target="#tool-training" class="ia-tab">Plano de Treino</button>
+                    <button data-tab-target="#tool-legal" class="ia-tab">Roteiro Legal</button>
+                    <button data-tab-target="#tool-job-ad" class="ia-tab">Anúncio de Vaga</button>
+                    <button data-tab-target="#tool-social-post" class="ia-tab">Post Social</button>
+                    <button data-tab-target="#tool-succession" class="ia-tab">Plano de Sucessão</button>
+                    <button data-tab-target="#tool-dds" class="ia-tab">DDS Rápido</button>
+                    <button data-tab-target="#tool-agreement-6x1" class="ia-tab">Termo 6x1</button>
+                    <button data-tab-target="#tool-appraisal" class="ia-tab">Avaliação Desempenho</button>
+                </div>
+
+                <div id="ia-tab-content" class="mt-8">
+                    <div id="tool-mission" class="ia-content">
+                        <div class="kpi-card p-6 max-w-2xl mx-auto">
+                            <h3 class="text-xl font-bold brand-text-primary text-center mb-4">✨ Gerador de Missão</h3>
+                            <div class="space-y-4 flex flex-col flex-grow">
+                                <select id="mission-job-title" class="gemini-select job-title-select-cleaned"></select>
+                                <button id="generate-mission-btn" class="gemini-button w-full">Gerar Missão</button>
+                                <div id="mission-result-container" class="mt-4 p-4 bg-gray-100 rounded-lg flex-grow flex items-center justify-center min-h-[100px]">
+                                    <p id="mission-result" class="text-gray-700 text-center italic">A missão do cargo aparecerá aqui...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="tool-disc" class="ia-content hidden">
+                        <div class="kpi-card p-6 max-w-2xl mx-auto">
+                            <h3 class="text-xl font-bold brand-text-primary text-center mb-4">🧠 Análise de Perfil DISC</h3>
+                            <div class="space-y-4 flex flex-col flex-grow">
+                                <select id="disc-job-title" class="gemini-select job-title-select-cleaned"></select>
+                                <button id="generate-disc-btn" class="gemini-button w-full">Analisar Perfil</button>
+                                <div id="disc-result-container" class="mt-4 p-4 bg-gray-100 rounded-lg flex-grow flex items-center justify-center min-h-[100px]">
+                                    <p id="disc-placeholder" class="text-gray-700 text-center italic">A análise DISC aparecerá aqui...</p>
+                                    <div id="disc-result" class="hidden w-full"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="tool-kpi" class="ia-content hidden">
+                        <div class="kpi-card p-6 max-w-2xl mx-auto">
+                            <h3 class="text-xl font-bold brand-text-primary text-center mb-4">✨ Sugestão de KPIs</h3>
+                            <div class="space-y-4 flex flex-col flex-grow">
+                                <select id="kpi-job-title" class="gemini-select job-title-select-cleaned"></select>
+                                <button id="generate-kpi-btn" class="gemini-button w-full">Sugerir KPIs</button>
+                                <div id="kpi-result-container" class="mt-4 p-4 bg-gray-100 rounded-lg flex-grow flex items-center justify-center min-h-[100px]">
+                                    <p id="kpi-placeholder" class="text-gray-700 text-center italic">Os KPIs sugeridos aparecerão aqui...</p>
+                                    <div id="kpi-result" class="hidden w-full"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="tool-interview" class="ia-content hidden">
+                        <div class="kpi-card p-6 max-w-2xl mx-auto">
+                            <h3 class="text-xl font-bold brand-text-primary text-center mb-4">✨ Gerador de Perguntas</h3>
+                            <div class="space-y-4 flex flex-col flex-grow">
+                                <select id="interview-job-title" class="gemini-select job-title-select-cleaned"></select>
+                                <button id="generate-interview-btn" class="gemini-button w-full">Gerar Perguntas</button>
+                                <div id="interview-result-container" class="mt-4 p-4 bg-gray-100 rounded-lg flex-grow flex items-center justify-center min-h-[100px]">
+                                    <p id="interview-placeholder" class="text-gray-700 text-center italic">As perguntas para entrevista aparecerão aqui...</p>
+                                    <div id="interview-result" class="hidden w-full"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="tool-risks" class="ia-content hidden">
+                        <div class="kpi-card p-6 max-w-2xl mx-auto">
+                            <h3 class="text-xl font-bold brand-text-primary text-center mb-4">✨ Análise de Riscos</h3>
+                            <div class="space-y-4 flex flex-col flex-grow">
+                                <select id="analysis-job-title" class="gemini-select job-title-select-cleaned"></select>
+                                <button id="generate-analysis-btn" class="gemini-button w-full">Analisar Cargo</button>
+                                <div id="analysis-result-container" class="mt-4 p-4 bg-gray-100 rounded-lg flex-grow flex items-center justify-center min-h-[100px]">
+                                    <p id="analysis-placeholder" class="text-gray-700 text-center italic">A análise aparecerá aqui...</p>
+                                    <div id="analysis-result" class="hidden w-full"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="tool-pop" class="ia-content hidden">
+                        <div class="kpi-card p-6 max-w-2xl mx-auto">
+                            <h3 class="text-xl font-bold brand-text-primary text-center mb-4">📋 Gerador de POP</h3>
+                            <div class="space-y-4 flex flex-col flex-grow">
+                                <input type="text" id="pop-process-name" class="gemini-input" placeholder="Nome do Processo (Ex: Recebimento de Mercadorias)">
+                                <select id="pop-responsible-role" class="gemini-select job-title-select-cleaned"></select>
+                                <button id="generate-pop-btn" class="gemini-button w-full">Gerar POP</button>
+                                <div id="pop-result-container" class="mt-4 p-4 bg-gray-100 rounded-lg flex-grow flex items-center justify-center min-h-[150px]">
+                                    <p id="pop-placeholder" class="text-gray-700 text-center italic">O Procedimento Operacional Padrão aparecerá aqui...</p>
+                                    <textarea id="pop-result" class="gemini-textarea hidden w-full h-full"></textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="tool-os" class="ia-content hidden">
+                        <div class="kpi-card p-6 max-w-2xl mx-auto">
+                            <h3 class="text-xl font-bold brand-text-primary text-center mb-4">📄 Ordem de Serviço</h3>
+                            <div class="space-y-4 flex flex-col flex-grow">
+                                <select id="os-job-title" class="gemini-select job-title-select-full"></select>
+                                <button id="generate-os-btn" class="gemini-button w-full">Gerar OS</button>
+                                <div class="mt-4 p-4 text-center flex-grow flex items-center justify-center min-h-[100px]">
+                                    <p class="text-sm text-gray-500">Gere um documento formal para impressão e assinatura.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="tool-pdi" class="ia-content hidden">
+                        <div class="kpi-card p-6 max-w-2xl mx-auto">
+                            <h3 class="text-xl font-bold brand-text-primary text-center mb-4">✨ Gerador de PDI</h3>
+                            <div class="space-y-2 flex flex-col flex-grow">
+                                <select id="pdi-job-title" class="gemini-select job-title-select-cleaned"></select>
+                                <select id="pdi-performance-level" class="gemini-select mt-2">
+                                    <option value="" disabled selected>Selecione o nível de performance</option>
+                                    <option value="Abaixo do esperado">Abaixo do esperado</option>
+                                    <option value="Atende às expectativas">Atende às expectativas</option>
+                                    <option value="Excede as expectativas">Excede as expectativas</option>
+                                </select>
+                                <select id="pdi-dev-area" class="gemini-select mt-2">
+                                    <option value="" disabled selected>Selecione a área a desenvolver</option>
+                                    <option value="Proatividade">Proatividade</option>
+                                    <option value="Comunicação Efetiva">Comunicação Efetiva</option>
+                                    <option value="Atendimento ao Cliente">Atendimento ao Cliente</option>
+                                    <option value="Organização e Gestão do Tempo">Organização e Gestão do Tempo</option>
+                                    <option value="Trabalho em Equipe">Trabalho em Equipe</option>
+                                    <option value="Liderança">Liderança</option>
+                                    <option value="Venda Sugestiva">Venda Sugestiva</option>
+                                    <option value="Controle de Perdas">Controle de Perdas</option>
+                                    <option value="Inteligência Emocional">Inteligência Emocional</option>
+                                </select>
+                                <button id="generate-pdi-btn" class="gemini-button w-full mt-2">Gerar PDI</button>
+                                <div id="pdi-result-container" class="mt-2 p-4 bg-gray-100 rounded-lg flex-grow flex items-center justify-center min-h-[100px]">
+                                    <p id="pdi-placeholder" class="text-gray-700 text-center italic">O PDI aparecerá aqui...</p>
+                                    <div id="pdi-result" class="hidden w-full"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="tool-feedback" class="ia-content hidden">
+                         <div class="kpi-card p-6 max-w-2xl mx-auto">
+                            <h3 class="text-xl font-bold brand-text-primary text-center mb-4">✨ Construtor de Feedback</h3>
+                            <div class="space-y-2 flex flex-col flex-grow">
+                                <select id="feedback-job-title" class="gemini-select job-title-select-cleaned"></select>
+                                <input type="text" id="feedback-positive" class="gemini-input mt-2" placeholder="Ponto forte. Ex: Agilidade">
+                                <input type="text" id="feedback-improve" class="gemini-input mt-2" placeholder="Ponto a melhorar. Ex: Venda sugestiva">
+                                <button id="generate-feedback-btn" class="gemini-button w-full mt-2">Construir Feedback</button>
+                                <div id="feedback-result-container" class="mt-2 p-4 bg-gray-100 rounded-lg flex-grow flex items-center justify-center min-h-[100px]">
+                                    <p id="feedback-placeholder" class="text-gray-700 text-center italic">O script de feedback aparecerá aqui...</p>
+                                    <div id="feedback-result" class="hidden w-full"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="tool-training" class="ia-content hidden">
+                        <div class="kpi-card p-6 max-w-2xl mx-auto">
+                           <h3 class="text-xl font-bold brand-text-primary text-center mb-4">✨ Plano de Treino</h3>
+                           <div class="space-y-4 flex flex-col flex-grow">
+                               <select id="training-job-title" class="gemini-select job-title-select-cleaned"></select>
+                               <button id="generate-training-btn" class="gemini-button w-full">Gerar Plano</button>
+                               <div id="training-result-container" class="mt-4 p-4 bg-gray-100 rounded-lg flex-grow flex items-center justify-center min-h-[100px]">
+                                   <p id="training-placeholder" class="text-gray-700 text-center italic">O plano de treino de 30 dias aparecerá aqui...</p>
+                                   <div id="training-result" class="hidden w-full"></div>
+                               </div>
+                           </div>
+                       </div>
+                   </div>
+                   <div id="tool-legal" class="ia-content hidden">
+                        <div class="kpi-card p-6 max-w-2xl mx-auto">
+                           <h3 class="text-xl font-bold brand-text-primary text-center mb-4">⚖️ Roteiro Legal</h3>
+                           <div class="space-y-2 flex flex-col flex-grow">
+                               <select id="legal-job-title" class="gemini-select job-title-select-cleaned"></select>
+                               <select id="legal-scenario" class="gemini-select mt-2">
+                                   <option value="" disabled selected>Selecione o cenário</option>
+                                   <option value="Recusa no uso de EPI">Recusa no uso de EPI</option>
+                                   <option value="Atrasos e faltas recorrentes">Atrasos e faltas recorrentes</option>
+                                   <option value="Conflito ríspido entre colegas">Conflito ríspido entre colegas</option>
+                                   <option value="Uso inadequado de celular">Uso inadequado de celular</option>
+                                   <option value="Suspeita de furto">Suspeita de furto</option>
+                               </select>
+                               <button id="generate-legal-btn" class="gemini-button w-full mt-2">Gerar Roteiro</button>
+                               <div id="legal-result-container" class="mt-2 p-4 bg-gray-100 rounded-lg flex-grow flex items-center justify-center min-h-[100px]">
+                                   <p id="legal-placeholder" class="text-gray-700 text-center italic">O roteiro para o gestor aparecerá aqui...</p>
+                                   <div id="legal-result" class="hidden w-full"></div>
+                               </div>
+                           </div>
+                       </div>
+                   </div>
+                   <div id="tool-job-ad" class="ia-content hidden">
+                        <div class="kpi-card p-6 max-w-2xl mx-auto">
+                           <h3 class="text-xl font-bold brand-text-primary text-center mb-4">📢 Gerador de Anúncio de Vaga</h3>
+                           <div class="space-y-4 flex flex-col flex-grow">
+                               <select id="job-ad-title" class="gemini-select job-title-select-cleaned"></select>
+                               <button id="generate-job-ad-btn" class="gemini-button w-full">Gerar Anúncio</button>
+                               <div id="job-ad-result-container" class="mt-4 p-4 bg-gray-100 rounded-lg flex-grow flex items-center justify-center min-h-[100px]">
+                                   <p id="job-ad-placeholder" class="text-gray-700 text-center italic">O anúncio da vaga aparecerá aqui...</p>
+                                   <textarea id="job-ad-result" class="gemini-textarea hidden w-full h-full"></textarea>
+                               </div>
+                           </div>
+                       </div>
+                   </div>
+                   <div id="tool-social-post" class="ia-content hidden">
+                        <div class="kpi-card p-6 max-w-2xl mx-auto">
+                            <h3 class="text-xl font-bold brand-text-primary text-center mb-4">📱 Gerador de Post Social</h3>
+                            <div class="space-y-2 flex flex-col flex-grow">
+                                <select id="social-post-type" class="gemini-select">
+                                    <option value="" disabled selected>Selecione o tipo de post</option>
+                                    <option value="Destaque da Semana">Destaque da Semana</option>
+                                    <option value="Promoção Interna">Promoção Interna</option>
+                                    <option value="Aniversariante do Mês">Aniversariante do Mês</option>
+                                </select>
+
+                                <div id="social-post-single-employee-fields">
+                                    <select id="social-post-job-title" class="gemini-select mt-2 job-title-select-cleaned"></select>
+                                    <input type="text" id="social-post-name" class="gemini-input mt-2" placeholder="Nome do Colaborador">
+                                </div>
+
+                                <div id="social-post-birthday-fields" class="hidden">
+                                    <input type="text" id="social-post-month" class="gemini-input mt-2" placeholder="Mês de referência (ex: Setembro)">
+                                    <textarea id="social-post-names-list" class="gemini-textarea mt-2" placeholder="Liste os nomes dos aniversariantes, um por linha..."></textarea>
+                                    <div class="grid grid-cols-2 gap-2 mt-2">
+                                        <label for="upload-names-list" id="upload-label" class="gemini-button bg-gray-500 hover:bg-gray-600 text-center cursor-pointer py-3">Anexar Arquivo</label>
+                                        <input type="file" id="upload-names-list" class="hidden" accept=".txt,.pdf">
+                                        <button type="button" id="copy-names-list-btn" class="gemini-button bg-blue-600 hover:bg-blue-700">Copiar Lista</button>
+                                        <button type="button" id="download-csv-btn" class="gemini-button bg-green-600 hover:bg-green-700">Baixar Excel (.csv)</button>
+                                        <button type="button" id="download-pdf-btn" class="gemini-button bg-red-600 hover:bg-red-700">Baixar PDF</button>
+                                    </div>
+                                </div>
+                                
+                                <button id="generate-social-post-btn" class="gemini-button w-full mt-2">Gerar Post</button>
+                                <div id="social-post-result-container" class="mt-2 p-4 bg-gray-100 rounded-lg flex-grow flex items-center justify-center min-h-[100px]">
+                                    <p id="social-post-placeholder" class="text-gray-700 text-center italic">O post para a rede social interna aparecerá aqui...</p>
+                                    <textarea id="social-post-result" class="gemini-textarea hidden w-full h-full"></textarea>
+                                </div>
+                            </div>
+                        </div>
+                   </div>
+                   <div id="tool-succession" class="ia-content hidden">
+                        <div class="kpi-card p-6 max-w-2xl mx-auto">
+                           <h3 class="text-xl font-bold brand-text-primary text-center mb-4">✨ Plano de Sucessão</h3>
+                           <div class="space-y-4 flex flex-col flex-grow">
+                               <select id="succession-job-title" class="gemini-select job-title-select-key-positions"></select>
+                               <button id="generate-succession-btn" class="gemini-button w-full">Mapear Sucessão</button>
+                               <div id="succession-result-container" class="mt-4 p-4 bg-gray-100 rounded-lg flex-grow flex items-center justify-center min-h-[100px]">
+                                   <p id="succession-placeholder" class="text-gray-700 text-center italic">O mapeamento de sucessores aparecerá aqui...</p>
+                                   <div id="succession-result" class="hidden w-full"></div>
+                               </div>
+                           </div>
+                       </div>
+                   </div>
+                   <div id="tool-dds" class="ia-content hidden">
+                        <div class="kpi-card p-6 max-w-2xl mx-auto">
+                            <h3 class="text-xl font-bold brand-text-primary text-center mb-4">✨ Gerador de DDS Rápido</h3>
+                            <div class="space-y-4 flex flex-col flex-grow">
+                                <select id="dds-job-title" class="gemini-select job-title-select-cleaned" placeholder="Selecione o Cargo/Setor"></select>
+                                <input type="text" id="dds-theme" class="gemini-input" placeholder="Tema específico (opcional). Ex: Cortes com faca">
+                                <button id="generate-dds-btn" class="gemini-button w-full">Gerar DDS</button>
+                                <div id="dds-result-container" class="mt-4 p-4 bg-gray-100 rounded-lg flex-grow flex items-center justify-center min-h-[150px]">
+                                    <p id="dds-placeholder" class="text-gray-700 text-center italic">O script do Diálogo Diário de Segurança aparecerá aqui...</p>
+                                    <div id="dds-result" class="hidden w-full"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Novo Bloco do Termo 6x1 -->
+                    <div id="tool-agreement-6x1" class="ia-content hidden">
+                        <div class="kpi-card p-6 max-w-2xl mx-auto">
+                            <h3 class="text-xl font-bold brand-text-primary text-center mb-4">📜 Gerador de Termo de Acordo (Escala 6x1 & HE)</h3>
+                            <div class="space-y-4 flex flex-col flex-grow">
+                                <p class="text-sm text-center text-gray-600">Gera um termo de ciência sobre a escala 6x1, descanso de 11h e regras de horas extras (limite de 1:30/dia, mediante autorização prévia).</p>
+                                <button id="generate-agreement-6x1-btn" class="gemini-button w-full">Gerar Termo</button>
+                                <div id="agreement-6x1-result-container" class="mt-4 p-4 bg-gray-100 rounded-lg flex-grow flex items-center justify-center min-h-[150px]">
+                                    <p id="agreement-6x1-placeholder" class="text-gray-700 text-center italic">O termo de acordo aparecerá aqui...</p>
+                                    <textarea id="agreement-6x1-result" class="gemini-textarea hidden w-full h-full"></textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Fim do Novo Bloco -->
+                    
+                    <!-- Bloco de Avaliação de Desempenho -->
+                    <div id="tool-appraisal" class="ia-content hidden">
+                        <div class="kpi-card p-6 max-w-2xl mx-auto">
+                            <h3 class="text-xl font-bold brand-text-primary text-center mb-4">📈 Gerador de Avaliação de Desempenho</h3>
+                            <div class="space-y-4 flex flex-col flex-grow">
+                                <select id="appraisal-job-title" class="gemini-select job-title-select-cleaned"></select>
+                                <select id="appraisal-time-frame" class="gemini-select">
+                                    <option value="" disabled selected>Selecione o Tempo de Empresa</option>
+                                    <option value="90 dias (Experiência)">Até 90 dias (Período de Experiência)</option>
+                                    <option value="6 meses (Acompanhamento)">6 meses (Acompanhamento)</option>
+                                    <option value="Anual (Mais de 1 ano)">Revisão Anual (Mais de 1 ano)</option>
+                                </select>
+                                <select id="appraisal-performance-level" class="gemini-select">
+                                     <option value="" disabled selected>Selecione o Nível de Performance Atual</option>
+                                     <option value="Abaixo do esperado">Abaixo do esperado</option>
+                                     <option value="Atende às expectativas">Atende às expectativas</option>
+                                     <option value="Excede as expectativas">Excede as expectativas</option>
+                                </select>
+                                <input type="text" id="appraisal-additional-info" class="gemini-input" placeholder="Informação Adicional (Ex: Foco no Projeto X)">
+                                <button id="generate-appraisal-btn" class="gemini-button w-full">Gerar Roteiro de Avaliação</button>
+                                <div id="appraisal-result-container" class="mt-4 p-4 bg-gray-100 rounded-lg flex-grow flex items-center justify-center min-h-[150px]">
+                                    <p id="appraisal-placeholder" class="text-gray-700 text-center italic">O roteiro de avaliação de desempenho aparecerá aqui...</p>
+                                    <textarea id="appraisal-result" class="gemini-textarea hidden w-full h-full"></textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Fim do Bloco de Avaliação -->
+                    
+                </div>
+            </section>
+            
+            <section id="painel-performance" class="mb-16 kpi-card p-6">
+                <h2 class="text-3xl font-bold text-center brand-text-primary mb-8">Painel de Performance: Métricas por Cargo</h2>
+                <div class="max-w-xl mx-auto w-full flex flex-col sm:flex-row gap-4 mb-8">
+                    <select id="cargo-select" class="gemini-select flex-grow job-title-select-cleaned"></select>
+                    <button id="analisar-performance-btn" class="gemini-button">Analisar Performance</button>
+                </div>
+                <div id="performance-result-container" class="mt-4 flex-grow flex items-center justify-center">
+                    <p class="text-gray-500">Selecione um cargo e clique em analisar para ver os KPIs.</p>
+                </div>
+            </section>
+
+            <!-- New Organizational Structure Section -->
+            <section id="organograma" class="mb-16">
+                <h2 class="text-3xl font-bold text-center brand-text-primary mb-10">Estrutura Organizacional</h2>
+                <div id="org-structure-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                    <!-- JavaScript will populate this section with department cards -->
+                </div>
+            </section>
+
+            <section id="estrutura" class="mb-16">
+                <h2 class="text-3xl font-bold text-center brand-text-primary mb-10">A Anatomia da Blindagem: A Estrutura Mestra</h2>
+                <div class="grid grid-cols-1 md:grid-cols-15 gap-y-4 items-center">
+                    <div class="md:col-span-3 flowchart-step text-center font-bold p-4 rounded-lg shadow-md">1. Identificação do Cargo</div>
+                    <div class="flowchart-connector md:col-span-1">→</div>
+                    <div class="md:col-span-3 flowchart-step text-center font-bold p-4 rounded-lg shadow-md">2. Missão do Cargo</div>
+                    <div class="flowchart-connector md:col-span-1">→</div>
+                    <div class="md:col-span-3 flowchart-step text-center font-bold p-4 rounded-lg shadow-md">3. Responsabilidades</div>
+                    <div class="flowchart-connector md:col-span-1">→</div>
+                    <div class="md:col-span-3 flowchart-step text-center font-bold p-4 rounded-lg shadow-md">4. Requisitos</div>
+                    <div class="w-full h-8 md:col-span-15"></div>
+                    <div class="md:col-start-13 md:col-span-3 flowchart-step text-center font-bold p-4 rounded-lg shadow-md">5. Condições de Trabalho</div>
+                    <div class="flowchart-connector md:col-start-12 md:col-span-1">←</div>
+                    <div class="md:col-start-9 md:col-span-3 flowchart-step text-center font-bold p-4 rounded-lg shadow-md">6. KPIs</div>
+                    <div class="flowchart-connector md:col-start-8 md:col-span-1">←</div>
+                    <div class="md:col-start-2 md:col-span-6 flowchart-step text-center font-bold p-4 rounded-lg shadow-lg brand-bg-accent text-white">7. Limitações e Vedação (A Muralha Jurídica)</div>
+                </div>
+            </section>
+
+            <section id="plano-batalha">
+                <h2 class="text-3xl font-bold text-center brand-text-primary mb-12">O Plano de Batalha: Implementação em 4 Fases</h2>
+                <div class="relative max-w-2xl mx-auto">
+                    <div class="timeline-line"></div>
+                    <div class="mb-10 ml-8 relative timeline-item">
+                        <h3 class="text-lg font-bold brand-text-primary">FASE 1: Mapeamento de Território</h3>
+                        <p class="text-sm text-gray-600">(1 Semana)</p>
+                        <p class="mt-2 text-gray-700">Listar todos os cargos, validar CBOs e priorizar a criação das descrições para funções de maior risco e volume de pessoal.</p>
+                    </div>
+                    <div class="mb-10 ml-8 relative timeline-item">
+                        <h3 class="text-lg font-bold brand-text-primary">FASE 2: Construção da Fortaleza</h3>
+                        <p class="text-sm text-gray-600">(2-3 Semanas)</p>
+                        <p class="mt-2 text-gray-700">Redigir cada descrição com envolvimento dos líderes e submeter o manual para validação jurídica externa. Esta etapa não é negociável.</p>
+                    </div>
+                    <div class="mb-10 ml-8 relative timeline-item">
+                        <h3 class="text-lg font-bold brand-text-primary">FASE 3: Implantação em Campo</h3>
+                        <p class="text-sm text-gray-600">(Contínuo)</p>
+                        <p class="mt-2 text-gray-700">Integrar o manual no processo de admissão, apresentar e colher ciência das equipes atuais, e treinar a liderança sobre seu uso e seus limites.</p>
+                    </div>
+                    <div class="ml-8 relative timeline-item">
+                        <h3 class="text-lg font-bold brand-text-primary">FASE 4: Manutenção da Defesa</h3>
+                        <p class="text-sm text-gray-600">(Anual)</p>
+                        <p class="mt-2 text-gray-700">Revisar o manual anualmente ou sempre que houver mudanças significativas nos processos. Uma fortaleza desatualizada é uma fortaleza abandonada.</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+        
+        <footer class="text-center mt-16 py-4 border-t border-gray-300">
+            <p class="text-sm text-gray-500">&copy; 2025 Supermercado Índio. Clareza é a maior arma contra a incerteza.</p>
+        </footer>
+    </div>
+
+    <div id="os-modal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <div id="os-content-to-print">
+                <h2 class="text-2xl font-black text-center brand-text-primary">ORDEM DE SERVIÇO ESPECÍFICA</h2>
+                <p class="text-center text-gray-600 mb-6">Supermercado Índio - Segurança e Medicina do Trabalho</p>
+                
+                <div class="mb-4">
+                    <span class="font-bold">Colaborador(a):</span> __________________________________________________
+                </div>
+                <div class="mb-6">
+                     <span class="font-bold">Cargo:</span> <span id="os-job-title-text" class="font-normal"></span>
+                     <br>
+                     <span class="font-bold">CBO:</span> <span id="os-cbo-code-text" class="font-normal"></span>
+                </div>
+
+                <h3 class="font-bold brand-text-primary mb-2">1. RESPONSABILIDADES PRINCIPAIS</h3>
+                <ul id="os-responsibilities" class="list-disc list-inside text-sm text-gray-700 mb-6"></ul>
+                
+                <h3 class="font-bold brand-text-primary mb-2">2. LIMITAÇÕES E VEDAÇÕES (O QUE NÃO FAZER)</h3>
+                <ul id="os-vedacoes" class="list-disc list-inside text-sm text-gray-700 mb-6"></ul>
+
+                <h3 class="font-bold brand-text-primary mb-2">3. NORMAS DE SEGURANÇA E SAÚDE (NRs)</h3>
+                <ul id="os-nrs" class="list-disc list-inside text-sm text-gray-700 mb-6"></ul>
+                
+                <h3 class="font-bold brand-text-primary mb-2">4. INDICADORES DE DESEMPENHO (KPIs)</h3>
+                <ul id="os-kpis" class="list-disc list-inside text-sm text-gray-700 mb-6"></ul>
+
+                <h3 class="font-bold brand-text-primary mb-2">5. TERMO DE CIÊNCIA E COMPROMISSO</h3>
+                <p id="os-declaration" class="text-xs text-gray-600 border p-3 rounded-md bg-gray-50"></p>
+
+                <div class="mt-12 text-center">
+                    <p>_________________________________________</p>
+                    <p class="text-sm">Assinatura do(a) Colaborador(a)</p>
+                    <p class="text-sm mt-4">Data: ____ / ____ / ________</p>
+                </div>
+            </div>
+            <div class="mt-8 flex justify-end space-x-4 no-print">
+                <button id="close-os-btn" class="gemini-button bg-gray-500 hover:bg-gray-600">Fechar</button>
+                <button id="download-os-btn" class="gemini-button bg-blue-600 hover:bg-blue-700">Baixar p/ Word (.doc)</button>
+                <button id="print-os-btn" class="gemini-button">Imprimir</button>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            let performanceChartInstance = null;
+            pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.11.338/pdf.worker.min.js`;
+
+            // --- API KEY MANAGEMENT ---
+            const apiKeyInput = document.getElementById('gemini-api-key-input');
+            const saveApiKeyBtn = document.getElementById('save-api-key-btn');
+            const apiKeyStatus = document.getElementById('api-key-status');
+            const apiKeyWarning = document.getElementById('api-key-warning');
+            const geminiButtons = document.querySelectorAll('.gemini-button');
+            let GEMINI_API_KEY = '';
+
+            function checkApiKey() {
+                const storedKey = localStorage.getItem('geminiApiKey');
+                if (storedKey) {
+                    GEMINI_API_KEY = storedKey;
+                    apiKeyStatus.textContent = 'Chave de API carregada com sucesso.';
+                    apiKeyStatus.classList.remove('hidden');
+                    apiKeyWarning.classList.add('hidden');
+                    apiKeyInput.value = '********' + storedKey.slice(-4);
+                    enableTools(true);
+                } else {
+                    apiKeyWarning.classList.remove('hidden');
+                    apiKeyStatus.classList.add('hidden');
+                    enableTools(false);
+                }
+            }
+
+            function enableTools(enabled) {
+                geminiButtons.forEach(button => {
+                    // Não desabilitar o botão de salvar a chave
+                    if (button.id !== 'save-api-key-btn') {
+                        button.disabled = !enabled;
+                    }
+                });
+            }
+
+            saveApiKeyBtn.addEventListener('click', () => {
+                const key = apiKeyInput.value.trim();
+                if (key && key.length > 10) { // Validação simples
+                    localStorage.setItem('geminiApiKey', key);
+                    GEMINI_API_KEY = key;
+                    apiKeyStatus.textContent = 'Chave de API salva com sucesso!';
+                    apiKeyStatus.classList.remove('hidden');
+                    apiKeyWarning.classList.add('hidden');
+                    apiKeyInput.value = '********' + key.slice(-4);
+                    enableTools(true);
+                } else {
+                    localStorage.removeItem('geminiApiKey');
+                    GEMINI_API_KEY = '';
+                    apiKeyWarning.textContent = 'Chave de API inválida ou muito curta.';
+                    apiKeyWarning.classList.remove('hidden');
+                    apiKeyStatus.classList.add('hidden');
+                    enableTools(false);
+                }
+            });
+            // --- END API KEY MANAGEMENT ---
+
+
+            const fullJobTitles = [ 'Acougueiro', 'Acougueiro Nivel I', 'Acougueiro Nivel II', 'Acougueiro Nivel III', 'Acougueiro Nivel IV', 'Acougueiro Nivel V', 'Analista de Desenvolvimento Pricing', 'Analista DP', 'Assistente Administrativo', 'Assistente Controle de Estoque e Validade', 'Assistente Controle de Estoque e Validade I', 'Assistente de Marketing', 'Assistente de Prevençao e Perdas', 'Assistente de Prevençao e Perdas I', 'Assistente de Prevençao e Perdas II', 'Assistente de Prevençao e Perdas III', 'Assistente Financeiro', 'Atendente de Padaria', 'Auxiliar Administrativo', 'Auxiliar de Acougue', 'Auxiliar de Confeitaria', 'Auxiliar de Deposito', 'Auxiliar de Deposito I', 'Auxiliar de Estoque', 'Auxiliar de Limpeza', 'Auxiliar de Limpeza I', 'Auxiliar de Limpeza II', 'Auxiliar de Loja', 'Auxiliar de Loja I', 'Auxiliar de Loja II', 'Auxiliar de Lojas e Mercados', 'Auxiliar de Lojas e Mercados I', 'Auxiliar de Lojas e Mercados II', 'Auxiliar de Padaria', 'Auxiliar de Padeiro', 'Auxiliar de RH', 'Auxiliar de Serviços Gerais', 'Auxiliar de Serviços Gerais I', 'Auxiliar Financeiro', 'Auxiliar Fiscal', 'Auxiliar Fiscal I', 'Auxiliar Prevenção de Perdas e Danos', 'Auxiliar Prevenção de Perdas e Danos I', 'Auxiliar Prevenção de Perdas e Danos II', 'Auxiliar Prevenção de Perdas e Danos III', 'Chefe de Acougue', 'Chefe de Padaria', 'Comprador', 'Comprador I', 'Comprador II', 'Comprador III', 'Confeiteiro', 'Confeiteiro I', 'Confeiteiro II', 'Confeiteiro III', 'Conferente', 'Conferente CD', 'Conferente de Loja', 'Conferente de Loja I', 'Conferente de Loja II', 'Encarregada Fiscais de Caixa', 'Encarregado Acougue', 'Encarregado Acougue I', 'Encarregado Acougue II', 'Encarregado Acougue III', 'Encarregado Acougue IV', 'Encarregado de Atendente de Padaria', 'Encarregado de Deposito', 'Encarregado de Deposito I', 'Encarregado de Hortifruti', 'Encarregado de Hortifruti I', 'Encarregado de Hortifruti II', 'Encarregado de Loja', 'Encarregado de Loja I', 'Encarregado de Loja II', 'Encarregado de Loja III', 'Encarregado de Manutençao', 'Encarregado de Padaria', 'Encarregado de Padaria I', 'Encarregado de Padaria II', 'Encarregado de Precificaçao', 'Encarregado Fiscal', 'Encarregado Motoristas', 'Encarregado Motoristas I', 'Fiscal de Caixa', 'Fiscal de Caixa I', 'Fiscal de Caixa II', 'Fiscal de Loja', 'Fiscal de Loja I', 'Fiscal de Loja II', 'Gerente', 'Gerente de Deposito', 'Gerente de Loja', 'Gerente de Loja I', 'Gerente Financeiro', 'Gerente I', 'Gerente II', 'Gerente III', 'Jovem Aprendiz', 'Motorista', 'Motorista D', 'Motorista D I', 'Motorista D II', 'Motorista D III', 'Motorista I', 'Motorista II', 'Motorista III', 'Operador de Caixa', 'Operador de Loja', 'Padeiro', 'Padeiro Nivel I', 'Padeiro Nivel II', 'Padeiro Nivel III', 'Padeiro Nivel IV', 'Promotor de Loja', 'Promotor de Vendas', 'Promotor de Vendas de Laticinios', 'Promotor de Vendas de Pereciveis', 'Promotor de Vendas I', 'Promotor de Vendas II', 'Promotor de Vendas III', 'Sub Gerente', 'Sub Gerente I', 'Sub Gerente II', 'Sub Gerente III', 'Supervisora de Padaria', 'Tecnico Informatica', 'Trainee Fiscal de Caixa' ].sort();
+
+            const cleanedTitles = [...new Set(fullJobTitles.map(title => {
+                return title.replace(/ (Nivel|D) [IVXLCDM]+| I+$| II+$| III+$/i, '').trim();
+            }))].sort();
+
+            const keyPositions = cleanedTitles.filter(title => 
+                /Gerente|Encarregad|Supervisor|Chefe|Analista|Comprador|Sub Gerente|Tecnico/i.test(title)
+            );
+
+            const cleanedSelects = document.querySelectorAll('.job-title-select-cleaned');
+            cleanedSelects.forEach(select => {
+                select.innerHTML = '';
+                cleanedTitles.forEach(title => {
+                    const option = document.createElement('option');
+                    option.value = title;
+                    option.textContent = title;
+                    select.appendChild(option);
+                });
+            });
+            
+            const fullSelects = document.querySelectorAll('.job-title-select-full');
+            fullSelects.forEach(select => {
+                select.innerHTML = '';
+                 fullJobTitles.forEach(title => {
+                    const option = document.createElement('option');
+                    option.value = title;
+                    option.textContent = title;
+                    select.appendChild(option);
+                });
+            });
+
+            const keyPositionSelects = document.querySelectorAll('.job-title-select-key-positions');
+            keyPositionSelects.forEach(select => {
+                select.innerHTML = '';
+                 keyPositions.forEach(title => {
+                    const option = document.createElement('option');
+                    option.value = title;
+                    option.textContent = title;
+                    select.appendChild(option);
+                });
+            });
+
+
+            const createOrUpdateRadarChart = (ctx, labels, data, label) => {
+                 if (performanceChartInstance) {
+                     performanceChartInstance.destroy();
+                 }
+                 const chartOptions = { responsive: true, maintainAspectRatio: false,
+                     scales: { r: { angleLines: { color: 'rgba(0, 63, 92, 0.2)' }, grid: { color: 'rgba(0, 63, 92, 0.2)' }, pointLabels: { font: { size: 12, weight: 'bold' }, color: '#003F5C' }, ticks: { backdropColor: 'transparent', color: 'rgba(0, 63, 92, 0.6)', stepSize: 25, max: 100, min: 0 } } },
+                     plugins: { legend: { display: false }, tooltip: { callbacks: { title: function(tooltipItems) { const item = tooltipItems[0]; let label = item.chart.data.labels[item.dataIndex]; if (Array.isArray(label)) { return label.join(' '); } else { return label; } } } } }
+                 };
+                 performanceChartInstance = new Chart(ctx, { type: 'radar', data: { labels: labels, datasets: [{ label: label, data: data, fill: true, backgroundColor: 'rgba(255, 99, 97, 0.2)', borderColor: '#FF6361', pointBackgroundColor: '#FF6361', pointBorderColor: '#fff', pointHoverBackgroundColor: '#fff', pointHoverBorderColor: '#FF6361' }] }, options: chartOptions });
+            };
+
+            const missionJobTitleInput = document.getElementById('mission-job-title');
+            const generateMissionBtn = document.getElementById('generate-mission-btn');
+            const missionResultContainer = document.getElementById('mission-result-container');
+            const missionResultEl = document.getElementById('mission-result');
+            const discJobTitleInput = document.getElementById('disc-job-title');
+            const generateDiscBtn = document.getElementById('generate-disc-btn');
+            const discResultContainer = document.getElementById('disc-result-container');
+            const discPlaceholder = document.getElementById('disc-placeholder');
+            const discResultEl = document.getElementById('disc-result');
+            const analysisJobTitleInput = document.getElementById('analysis-job-title');
+            const generateAnalysisBtn = document.getElementById('generate-analysis-btn');
+            const analysisResultContainer = document.getElementById('analysis-result-container');
+            const analysisPlaceholder = document.getElementById('analysis-placeholder');
+            const analysisResultEl = document.getElementById('analysis-result');
+            const kpiJobTitleInput = document.getElementById('kpi-job-title');
+            const generateKpiBtn = document.getElementById('generate-kpi-btn');
+            const kpiResultContainer = document.getElementById('kpi-result-container');
+            const kpiPlaceholder = document.getElementById('kpi-placeholder');
+            const kpiResultEl = document.getElementById('kpi-result');
+            const interviewJobTitleInput = document.getElementById('interview-job-title');
+            const generateInterviewBtn = document.getElementById('generate-interview-btn');
+            const interviewResultContainer = document.getElementById('interview-result-container');
+            const interviewPlaceholder = document.getElementById('interview-placeholder');
+            const interviewResultEl = document.getElementById('interview-result');
+            const pdiJobTitleInput = document.getElementById('pdi-job-title');
+            const pdiDevAreaInput = document.getElementById('pdi-dev-area');
+            const pdiPerformanceLevelInput = document.getElementById('pdi-performance-level');
+            const generatePdiBtn = document.getElementById('generate-pdi-btn');
+            const pdiResultContainer = document.getElementById('pdi-result-container');
+            const pdiPlaceholder = document.getElementById('pdi-placeholder');
+            const pdiResultEl = document.getElementById('pdi-result');
+            const feedbackJobTitleInput = document.getElementById('feedback-job-title');
+            const feedbackPositiveInput = document.getElementById('feedback-positive');
+            const feedbackImproveInput = document.getElementById('feedback-improve');
+            const generateFeedbackBtn = document.getElementById('generate-feedback-btn');
+            const feedbackResultContainer = document.getElementById('feedback-result-container');
+            const feedbackPlaceholder = document.getElementById('feedback-placeholder');
+            const feedbackResultEl = document.getElementById('feedback-result');
+            const trainingJobTitleInput = document.getElementById('training-job-title');
+            const generateTrainingBtn = document.getElementById('generate-training-btn');
+            const trainingResultContainer = document.getElementById('training-result-container');
+            const trainingPlaceholder = document.getElementById('training-placeholder');
+            const trainingResultEl = document.getElementById('training-result');
+            const legalJobTitleInput = document.getElementById('legal-job-title');
+            const legalScenarioInput = document.getElementById('legal-scenario');
+            const generateLegalBtn = document.getElementById('generate-legal-btn');
+            const legalResultContainer = document.getElementById('legal-result-container');
+            const legalPlaceholder = document.getElementById('legal-placeholder');
+            const legalResultEl = document.getElementById('legal-result');
+            const osJobTitleInput = document.getElementById('os-job-title');
+            const generateOsBtn = document.getElementById('generate-os-btn');
+            const osModal = document.getElementById('os-modal');
+            const closeOsBtn = document.getElementById('close-os-btn');
+            const printOsBtn = document.getElementById('print-os-btn');
+            const downloadOsBtn = document.getElementById('download-os-btn');
+            const cargoSelect = document.getElementById('cargo-select');
+            const analisarPerformanceBtn = document.getElementById('analisar-performance-btn');
+            const performanceResultContainer = document.getElementById('performance-result-container');
+            const iaTabs = document.querySelectorAll('.ia-tab');
+            const iaContentPanes = document.querySelectorAll('.ia-content');
+            const jobAdTitleInput = document.getElementById('job-ad-title');
+            const generateJobAdBtn = document.getElementById('generate-job-ad-btn');
+            const jobAdResultContainer = document.getElementById('job-ad-result-container');
+            const jobAdPlaceholder = document.getElementById('job-ad-placeholder');
+            const jobAdResultEl = document.getElementById('job-ad-result');
+            const socialPostTypeInput = document.getElementById('social-post-type');
+            const socialPostJobTitleInput = document.getElementById('social-post-job-title');
+            const socialPostNameInput = document.getElementById('social-post-name');
+            const generateSocialPostBtn = document.getElementById('generate-social-post-btn');
+            const socialPostResultContainer = document.getElementById('social-post-result-container');
+            const socialPostPlaceholder = document.getElementById('social-post-placeholder');
+            const socialPostResultEl = document.getElementById('social-post-result');
+            const socialPostSingleEmployeeFields = document.getElementById('social-post-single-employee-fields');
+            const socialPostBirthdayFields = document.getElementById('social-post-birthday-fields');
+            const socialPostMonthInput = document.getElementById('social-post-month');
+            const socialPostNamesListInput = document.getElementById('social-post-names-list');
+            const copyNamesListBtn = document.getElementById('copy-names-list-btn');
+            const uploadNamesListInput = document.getElementById('upload-names-list');
+            const uploadLabel = document.getElementById('upload-label');
+            const downloadCsvBtn = document.getElementById('download-csv-btn');
+            const downloadPdfBtn = document.getElementById('download-pdf-btn');
+            const successionJobTitleInput = document.getElementById('succession-job-title');
+            const generateSuccessionBtn = document.getElementById('generate-succession-btn');
+            const successionResultContainer = document.getElementById('succession-result-container');
+            const successionPlaceholder = document.getElementById('succession-placeholder');
+            const successionResultEl = document.getElementById('succession-result');
+            const ddsJobTitleInput = document.getElementById('dds-job-title');
+            const ddsThemeInput = document.getElementById('dds-theme');
+            const generateDdsBtn = document.getElementById('generate-dds-btn');
+            const ddsResultContainer = document.getElementById('dds-result-container');
+            const ddsPlaceholder = document.getElementById('dds-placeholder');
+            const ddsResultEl = document.getElementById('dds-result');
+            const popProcessNameInput = document.getElementById('pop-process-name');
+            const popResponsibleRoleInput = document.getElementById('pop-responsible-role');
+            const generatePopBtn = document.getElementById('generate-pop-btn');
+            const popResultContainer = document.getElementById('pop-result-container');
+            const popPlaceholder = document.getElementById('pop-placeholder');
+            const popResultEl = document.getElementById('pop-result');
+            
+            const generateAgreement6x1Btn = document.getElementById('generate-agreement-6x1-btn');
+            const agreement6x1ResultContainer = document.getElementById('agreement-6x1-result-container');
+            const agreement6x1Placeholder = document.getElementById('agreement-6x1-placeholder');
+            const agreement6x1ResultEl = document.getElementById('agreement-6x1-result');
+            
+            const generateAppraisalBtn = document.getElementById('generate-appraisal-btn');
+            const appraisalJobTitleInput = document.getElementById('appraisal-job-title');
+            const appraisalTimeFrameInput = document.getElementById('appraisal-time-frame');
+            const appraisalPerformanceLevelInput = document.getElementById('appraisal-performance-level');
+            const appraisalAdditionalInfoInput = document.getElementById('appraisal-additional-info');
+            const appraisalResultContainer = document.getElementById('appraisal-result-container');
+            const appraisalPlaceholder = document.getElementById('appraisal-placeholder');
+            const appraisalResultEl = document.getElementById('appraisal-result');
+            
+            
+            // --- UPDATED API URL ---
+            const API_URL_BASE = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=`;
+
+            iaTabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const target = document.querySelector(tab.dataset.tabTarget);
+
+                    iaTabs.forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+
+                    iaContentPanes.forEach(pane => pane.classList.add('hidden'));
+                    target.classList.remove('hidden');
+                });
+            });
+
+            const callGeminiAPI = async (prompt) => {
+                if (!GEMINI_API_KEY) {
+                    alert("Por favor, insira sua chave de API do Google AI Studio na seção 'Configuração Obrigatória' no topo da página.");
+                    return null;
+                }
+                
+                const API_URL = API_URL_BASE + GEMINI_API_KEY;
+
+                const payload = {
+                    contents: [{ parts: [{ text: prompt }] }],
+                    generationConfig: { responseMimeType: "application/json" }
+                };
+                let retries = 3;
+                let delay = 1000;
+                while(retries > 0) {
+                    try {
+                        const response = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                        if (response.ok) {
+                            const result = await response.json();
+                            const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                            if (text) return text;
+                        } else {
+                            // Se a API falhar (ex: chave inválida), notifica o usuário
+                            if(response.status === 400 || response.status === 403) {
+                                 displayError(analysisResultContainer, analysisPlaceholder, 'Erro na API: Verifique sua chave de API ou as permissões.');
+                                 console.error('API Error:', await response.json());
+                                 return null;
+                            }
+                        }
+                    } catch (error) { console.error('API call failed:', error); }
+                    retries--;
+                    if(retries > 0) {
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                        delay *= 2;
+                    }
+                }
+                return null;
+            };
+
+            const showLoader = (container, placeholder) => {
+                if (placeholder) placeholder.classList.add('hidden');
+                container.innerHTML = '<div class="loader mx-auto"></div>';
+            };
+
+            const toggleButtons = (disabled) => {
+                // A lógica de habilitar/desabilitar agora é controlada pela 'checkApiKey'
+                // Esta função pode ser usada para desabilitar temporariamente durante o loading
+                geminiButtons.forEach(button => {
+                    if (button.id !== 'save-api-key-btn') {
+                         button.disabled = disabled;
+                    }
+                });
+            };
+            
+            const displayError = (container, placeholder, message = 'Não foi possível gerar a resposta. Tente novamente.') => {
+                container.innerHTML = '';
+                if(placeholder){
+                    placeholder.textContent = message;
+                    placeholder.classList.remove('hidden');
+                    container.appendChild(placeholder);
+                } else {
+                    container.innerHTML = `<p class="text-gray-500">${message}</p>`;
+                }
+            }
+
+            const addDownloadButton = (container, contentGetter, fileName) => {
+                const existingBtn = container.querySelector('.download-btn');
+                if (existingBtn) existingBtn.remove();
+
+                const button = document.createElement('button');
+                button.textContent = 'Baixar p/ Word (.doc)';
+                button.className = 'gemini-button bg-blue-700 hover:bg-blue-800 mt-4 w-full download-btn';
+                button.addEventListener('click', () => {
+                    let content = contentGetter();
+                    
+                    // For plain text (from textareas or simple strings), replace newlines with <br>
+                    if (typeof content === 'string' && !content.startsWith('<')) {
+                       content = content.replace(/\n/g, '<br>');
+                    }
+                    
+                    const header = `<html xmlns:o='urn:schemas-microsoft-com:office:office' 
+                        xmlns:w='urn:schemas-microsoft-com:office:word' 
+                        xmlns='http://www.w3.org/TR/REC-html40'>
+                        <head>
+                            <meta charset='utf-8'>
+                            <title>Export</title>
+                            <style>
+                                * { font-family: 'Inter', sans-serif !important; font-size: 12pt !important; }
+                            </style>
+                        </head>
+                        <body>`;
+                    
+                    const signatureBlock = `<br><br><br><p>Declaro que li e compreendi o conteúdo deste documento.</p><br><br><p>________________________________________</p><p>Assinatura</p><br><p>Data: ____ / ____ / ________</p>`;
+
+                    const footer = "</body></html>";
+                    
+                    const html = header + content + signatureBlock + footer;
+                    
+                    const blob = new Blob(['\ufeff', html], {
+                        type: 'application/msword'
+                    });
+                    
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    
+                    // Change file extension from .txt to .doc in the fileName if it exists
+                    const fileNameDoc = fileName.replace(/\.txt$/, '.doc');
+                    a.download = fileNameDoc;
+                    
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                });
+                container.appendChild(button);
+            };
+
+            generateMissionBtn.addEventListener('click', async () => {
+                const jobTitle = missionJobTitleInput.value;
+                toggleButtons(true);
+                showLoader(missionResultContainer);
+                const prompt = `Aja como um consultor de RH brutalmente estratégico para o Supermercado Índio. Crie uma missão de uma frase, poderosa e direta ao ponto, para o cargo de "${jobTitle}". A missão deve refletir o propósito central do cargo dentro da operação de um supermercado. Retorne um JSON com a chave "missao".`;
+                const resultText = await callGeminiAPI(prompt);
+                missionResultContainer.innerHTML = '';
+                let mission = 'Não foi possível gerar a missão. Tente novamente.';
+                if (resultText) {
+                    try { mission = JSON.parse(resultText).missao || mission; } catch(e) {}
+                }
+                missionResultEl.textContent = mission;
+                missionResultContainer.appendChild(missionResultEl);
+                 if (resultText) {
+                    addDownloadButton(missionResultContainer, () => mission, `missao_${jobTitle.replace(/ /g, '_')}.txt`);
+                }
+                toggleButtons(false);
+                checkApiKey(); // Re-habilita os botões se a chave for válida
+            });
+            
+            generateDiscBtn.addEventListener('click', async () => {
+                const jobTitle = discJobTitleInput.value;
+                toggleButtons(true);
+                showLoader(discResultContainer, discPlaceholder);
+                const prompt = `Você é um analista de RH especialista na metodologia DISC, adaptada para o setor de supermercados. Para o cargo de "${jobTitle}", determine o perfil DISC primário mais adequado (Dominância, Influência, Estabilidade ou Conformidade). Forneça uma justificativa concisa explicando por que este perfil é crucial para o sucesso no cargo. Retorne um JSON com as chaves "perfil" (ex: "Dominância (D)") e "justificativa".`;
+                const resultText = await callGeminiAPI(prompt);
+                
+                if(resultText) {
+                    try {
+                        const { perfil, justificativa } = JSON.parse(resultText);
+                        const html = `<div class="text-left w-full"><h4 class="font-bold brand-text-primary text-center text-xl mb-2">${perfil}</h4><p class="text-sm text-gray-700 text-center">${justificativa}</p></div>`;
+                        discResultContainer.innerHTML = '';
+                        discResultEl.innerHTML = html;
+                        discPlaceholder.classList.add('hidden');
+                        discResultEl.classList.remove('hidden');
+                        discResultContainer.appendChild(discResultEl);
+                        addDownloadButton(discResultContainer, () => discResultEl.innerHTML, `perfil_disc_${jobTitle.replace(/ /g, '_')}.txt`);
+                    } catch (e) {
+                         displayError(discResultContainer, discPlaceholder, 'Erro ao processar a análise DISC.');
+                    }
+                } else {
+                    displayError(discResultContainer, discPlaceholder);
+                }
+                toggleButtons(false);
+                checkApiKey();
+            });
+
+            // --- Gerador de KPIs ---
+            generateKpiBtn.addEventListener('click', async () => {
+                const jobTitle = kpiJobTitleInput.value;
+                toggleButtons(true);
+                showLoader(kpiResultContainer, kpiPlaceholder);
+                const prompt = `Você é um consultor de performance de RH para o Supermercado Índio. Para o cargo de "${jobTitle}", sugira de 3 a 5 KPIs (Key Performance Indicators) essenciais. Foque em métricas que sejam fáceis de medir no dia a dia do supermercado (Ex: Quantidade, Qualidade, Tempo, Custo, Perdas). Retorne um JSON com a chave "kpis", que deve ser um array de objetos, onde cada objeto tem as chaves "nome_kpi" e "descricao_kpi".`;
+                
+                const resultText = await callGeminiAPI(prompt);
+                
+                if(resultText) {
+                    try {
+                        const { kpis } = JSON.parse(resultText);
+                        let html = '<ul class="list-disc list-inside text-left space-y-2 w-full">';
+                        kpis.forEach(kpi => {
+                            html += `<li class="text-gray-700"><strong class="font-bold text-gray-900">${kpi.nome_kpi}:</strong> ${kpi.descricao_kpi}</li>`;
+                        });
+                        html += '</ul>';
+                        
+                        kpiResultContainer.innerHTML = '';
+                        kpiResultEl.innerHTML = html;
+                        kpiPlaceholder.classList.add('hidden');
+                        kpiResultEl.classList.remove('hidden');
+                        kpiResultContainer.appendChild(kpiResultEl);
+                        addDownloadButton(kpiResultContainer, () => kpiResultEl.innerHTML, `kpis_${jobTitle.replace(/ /g, '_')}.txt`);
+                    } catch (e) {
+                         displayError(kpiResultContainer, kpiPlaceholder, 'Erro ao processar os KPIs.');
+                    }
+                } else {
+                    displayError(kpiResultContainer, kpiPlaceholder);
+                }
+                toggleButtons(false);
+                checkApiKey();
+            });
+
+            // --- Gerador de Perguntas de Entrevista ---
+            generateInterviewBtn.addEventListener('click', async () => {
+                const jobTitle = interviewJobTitleInput.value;
+                toggleButtons(true);
+                showLoader(interviewResultContainer, interviewPlaceholder);
+                const prompt = `Você é um recrutador sênior do Supermercado Índio. Para o cargo de "${jobTitle}", crie 5 perguntas de entrevista focadas em comportamento (método STAR) e situacionais, que sejam cruciais para validar as competências necessárias para este cargo no varejo. Retorne um JSON com a chave "perguntas", que deve ser um array de strings.`;
+                
+                const resultText = await callGeminiAPI(prompt);
+                
+                if(resultText) {
+                    try {
+                        const { perguntas } = JSON.parse(resultText);
+                        let html = '<ul class="list-decimal list-inside text-left space-y-2 w-full">';
+                        perguntas.forEach(pergunta => {
+                            html += `<li class="text-gray-700">${pergunta}</li>`;
+                        });
+                        html += '</ul>';
+                        
+                        interviewResultContainer.innerHTML = '';
+                        interviewResultEl.innerHTML = html;
+                        interviewPlaceholder.classList.add('hidden');
+                        interviewResultEl.classList.remove('hidden');
+                        interviewResultContainer.appendChild(interviewResultEl);
+                        addDownloadButton(interviewResultContainer, () => interviewResultEl.innerHTML, `perguntas_entrevista_${jobTitle.replace(/ /g, '_')}.txt`);
+                    } catch (e) {
+                         displayError(interviewResultContainer, interviewPlaceholder, 'Erro ao processar as perguntas.');
+                    }
+                } else {
+                    displayError(interviewResultContainer, interviewPlaceholder);
+                }
+                toggleButtons(false);
+                checkApiKey();
+            });
+
+            // --- Gerador de Análise de Riscos ---
+            generateAnalysisBtn.addEventListener('click', async () => {
+                const jobTitle = analysisJobTitleInput.value;
+                toggleButtons(true);
+                showLoader(analysisResultContainer, analysisPlaceholder);
+                const prompt = `Você é um especialista em compliance e gestão de riscos trabalhistas para o Supermercado Índio. Para o cargo de "${jobTitle}", liste os 3 principais riscos trabalhistas (Ex: desvio de função, equiparação salarial, assédio, insalubridade) e 3 principais riscos operacionais/de segurança (Ex: acidentes com ferramentas, ergonomia). Retorne um JSON com as chaves "riscos_trabalhistas" (array de strings) e "riscos_operacionais" (array de strings).`;
+                
+                const resultText = await callGeminiAPI(prompt);
+                
+                if(resultText) {
+                    try {
+                        const { riscos_trabalhistas, riscos_operacionais } = JSON.parse(resultText);
+                        let html = '<div class="text-left w-full">';
+                        
+                        html += '<h4 class="font-bold brand-text-primary mb-2">Riscos Trabalhistas Principais:</h4>';
+                        html += '<ul class="list-disc list-inside space-y-1 mb-4">';
+                        riscos_trabalhistas.forEach(risco => {
+                            html += `<li class="text-gray-700">${risco}</li>`;
+                        });
+                        html += '</ul>';
+                        
+                        html += '<h4 class="font-bold brand-text-primary mb-2">Riscos Operacionais e de Segurança:</h4>';
+                        html += '<ul class="list-disc list-inside space-y-1">';
+                        riscos_operacionais.forEach(risco => {
+                            html += `<li class="text-gray-700">${risco}</li>`;
+                        });
+                        html += '</ul>';
+                        html += '</div>';
+
+                        
+                        analysisResultContainer.innerHTML = '';
+                        analysisResultEl.innerHTML = html;
+                        analysisPlaceholder.classList.add('hidden');
+                        analysisResultEl.classList.remove('hidden');
+                        analysisResultContainer.appendChild(analysisResultEl);
+                        addDownloadButton(analysisResultContainer, () => analysisResultEl.innerHTML, `analise_riscos_${jobTitle.replace(/ /g, '_')}.txt`);
+                    } catch (e) {
+                         displayError(analysisResultContainer, analysisPlaceholder, 'Erro ao processar a análise.');
+                    }
+                } else {
+                    displayError(analysisResultContainer, analysisPlaceholder);
+                }
+                toggleButtons(false);
+                checkApiKey();
+            });
+            
+             // --- Gerador de POP ---
+            generatePopBtn.addEventListener('click', async () => {
+                const processName = popProcessNameInput.value;
+                const responsibleRole = popResponsibleRoleInput.value;
+
+                if (!processName) {
+                    displayError(popResultContainer, popPlaceholder, 'Por favor, insira o nome do processo.');
+                    return;
+                }
+
+                toggleButtons(true);
+                showLoader(popResultContainer, popPlaceholder);
+
+                const prompt = `
+                    Você é um especialista em processos e qualidade para o Supermercado Índio. 
+                    Crie um Procedimento Operacional Padrão (POP) detalhado.
+                    
+                    Processo: "${processName}"
+                    Principal Responsável: "${responsibleRole}"
+                    
+                    O POP deve ser estruturado em um formato de texto claro e direto, usando '\\n' para quebras de linha.
+                    Inclua as seguintes seções obrigatórias:
+                    1.  OBJETIVO: (Qual a finalidade deste processo?)
+                    2.  RESPONSÁVEL PRINCIPAL: (Cargo)
+                    3.  MATERIAIS NECESSÁRIOS: (Liste 3-5 materiais/ferramentas)
+                    4.  PROCEDIMENTO (PASSO A PASSO): (Liste de 5 a 7 passos claros e sequenciais)
+                    5.  PONTOS DE CONTROLE E SEGURANÇA: (O que verificar? Quais EPIs usar?)
+                    6.  RESULTADO ESPERADO: (O que deve ser alcançado ao final?)
+
+                    Retorne um JSON com uma única chave "pop_texto", contendo o texto completo e formatado do POP.
+                `;
+                
+                const resultText = await callGeminiAPI(prompt);
+
+                popResultContainer.innerHTML = ''; // Clear loader
+                if (resultText) {
+                    try {
+                        const { pop_texto } = JSON.parse(resultText);
+                        popPlaceholder.classList.add('hidden');
+                        popResultEl.classList.remove('hidden');
+                        popResultEl.value = pop_texto;
+                        popResultContainer.appendChild(popResultEl);
+                        addDownloadButton(popResultContainer, () => popResultEl.value, `POP_${processName.replace(/ /g, '_')}.txt`);
+                    } catch (e) {
+                        displayError(popResultContainer, popPlaceholder, 'Erro ao processar o POP.');
+                    }
+                } else {
+                    displayError(popResultContainer, popPlaceholder);
+                }
+                toggleButtons(false);
+                checkApiKey();
+            });
+
+            // --- Gerador de Ordem de Serviço (OS) ---
+            generateOsBtn.addEventListener('click', async () => {
+                const jobTitle = osJobTitleInput.value;
+                toggleButtons(true);
+                generateOsBtn.innerHTML = '<div class="loader mx-auto h-5 w-5"></div>'; // Loader
+                
+                const prompt = `
+                    Aja como um Técnico de Segurança do Trabalho e um Advogado Trabalhista para o Supermercado Índio.
+                    Para o cargo de "${jobTitle}", gere o conteúdo para uma Ordem de Serviço (OS) completa, focada em segurança (NR-1) e blindagem jurídica (desvio de função).
+                    
+                    Retorne um JSON com as seguintes chaves:
+                    - "cbo": (O código CBO mais apropriado para "${jobTitle}". Ex: "5211-25")
+                    - "responsabilidades": (Array de 5 a 7 strings, listando as tarefas principais e essenciais. Ex: "Operar o caixa registrando produtos...")
+                    - "vedacoes": (Array de 3 a 4 strings, listando tarefas que o cargo é ESTRITAMENTE PROIBIDO de fazer. Ex: "Realizar limpeza de banheiros", "Operar a serra-fita do açougue")
+                    - "nrs": (Array de 2 a 3 strings, listando as NRs aplicáveis e o risco principal. Ex: "NR-17 (Ergonomia): Risco de LER/DORT por movimentos repetitivos.")
+                    - "kpis": (Array de 2 a 3 strings, listando os KPIs básicos. Ex: "Índice de quebra de caixa", "Atendimento ao cliente (nota)")
+                    - "declaracao": (Um parágrafo de ciência formal. Ex: "Declaro ter recebido treinamento, entendido os riscos e me comprometo a seguir todas as normas...")
+                `;
+                
+                const resultText = await callGeminiAPI(prompt);
+
+                if (resultText) {
+                    try {
+                        const data = JSON.parse(resultText);
+                        
+                        document.getElementById('os-job-title-text').textContent = jobTitle;
+                        document.getElementById('os-cbo-code-text').textContent = data.cbo || 'N/A';
+                        
+                        const createList = (ulId, items) => {
+                            const ul = document.getElementById(ulId);
+                            ul.innerHTML = '';
+                            if (items && items.length > 0) {
+                                items.forEach(item => {
+                                    const li = document.createElement('li');
+                                    li.textContent = item;
+                                    ul.appendChild(li);
+                                });
+                            } else {
+                                ul.innerHTML = '<li>Nenhum item aplicável.</li>';
+                            }
+                        };
+
+                        createList('os-responsibilities', data.responsabilidades);
+                        createList('os-vedacoes', data.vedacoes);
+                        createList('os-nrs', data.nrs);
+                        createList('os-kpis', data.kpis);
+                        
+                        document.getElementById('os-declaration').textContent = data.declaracao || 'Declaração padrão não gerada.';
+                        
+                        osModal.classList.remove('hidden');
+
+                    } catch(e) {
+                        alert('Erro ao processar a Ordem de Serviço. Tente novamente.');
+                    }
+                } else {
+                    alert('Não foi possível gerar a Ordem de Serviço. Tente novamente.');
+                }
+                
+                generateOsBtn.innerHTML = 'Gerar OS';
+                toggleButtons(false);
+                checkApiKey();
+            });
+
+            // --- Gerador de PDI ---
+            generatePdiBtn.addEventListener('click', async () => {
+                const jobTitle = pdiJobTitleInput.value;
+                const performance = pdiPerformanceLevelInput.value;
+                const devArea = pdiDevAreaInput.value;
+
+                if (!performance || !devArea) {
+                    displayError(pdiResultContainer, pdiPlaceholder, 'Por favor, selecione performance e área a desenvolver.');
+                    return;
+                }
+
+                toggleButtons(true);
+                showLoader(pdiResultContainer, pdiPlaceholder);
+                const prompt = `Você é um líder coach do Supermercado Índio. Crie um Plano de Desenvolvimento Individual (PDI) simples e acionável.
+                    - Cargo: "${jobTitle}"
+                    - Nível de Performance: "${performance}"
+                    - Foco do PDI: "${devArea}"
+                    
+                    Gere um plano com 3 ações práticas (O que fazer), 3 formas de mensuração (Como medir) e um prazo sugerido (Quando).
+                    Retorne um JSON com a chave "pdi_html" contendo uma string HTML (use <ul> e <li>) para o plano.
+                `;
+                
+                const resultText = await callGeminiAPI(prompt);
+                
+                if(resultText) {
+                    try {
+                        const { pdi_html } = JSON.parse(resultText);
+                        pdiResultContainer.innerHTML = '';
+                        pdiResultEl.innerHTML = pdi_html;
+                        pdiPlaceholder.classList.add('hidden');
+                        pdiResultEl.classList.remove('hidden');
+                        pdiResultContainer.appendChild(pdiResultEl);
+                        addDownloadButton(pdiResultContainer, () => pdiResultEl.innerHTML, `PDI_${jobTitle.replace(/ /g, '_')}.txt`);
+                    } catch (e) {
+                         displayError(pdiResultContainer, pdiPlaceholder, 'Erro ao processar o PDI.');
+                    }
+                } else {
+                    displayError(pdiResultContainer, pdiPlaceholder);
+                }
+                toggleButtons(false);
+                checkApiKey();
+            });
+
+            // --- Construtor de Feedback ---
+            generateFeedbackBtn.addEventListener('click', async () => {
+                const jobTitle = feedbackJobTitleInput.value;
+                const positive = feedbackPositiveInput.value;
+                const improve = feedbackImproveInput.value;
+                
+                if (!positive || !improve) {
+                    displayError(feedbackResultContainer, feedbackPlaceholder, 'Por favor, preencha o ponto forte e o ponto a melhorar.');
+                    return;
+                }
+
+                toggleButtons(true);
+                showLoader(feedbackResultContainer, feedbackPlaceholder);
+                const prompt = `Você é um gerente de loja do Supermercado Índio, treinado em comunicação não-violenta. Crie um script de feedback (método sanduíche/corrigido) para um colaborador do cargo "${jobTitle}".
+                    - Ponto Forte (Elogio): "${positive}"
+                    - Ponto a Melhorar (Correção): "${improve}"
+                    
+                    O script deve ser um diálogo curto, humano e direto.
+                    Retorne um JSON com a chave "feedback_html" contendo uma string HTML (use <p> e <strong>) para o script.
+                `;
+                
+                const resultText = await callGeminiAPI(prompt);
+                
+                if(resultText) {
+                    try {
+                        const { feedback_html } = JSON.parse(resultText);
+                        feedbackResultContainer.innerHTML = '';
+                        feedbackResultEl.innerHTML = feedback_html;
+                        feedbackPlaceholder.classList.add('hidden');
+                        feedbackResultEl.classList.remove('hidden');
+                        feedbackResultContainer.appendChild(feedbackResultEl);
+                        addDownloadButton(feedbackResultContainer, () => feedbackResultEl.innerHTML, `Feedback_${jobTitle.replace(/ /g, '_')}.txt`);
+                    } catch (e) {
+                         displayError(feedbackResultContainer, feedbackPlaceholder, 'Erro ao processar o feedback.');
+                    }
+                } else {
+                    displayError(feedbackResultContainer, feedbackPlaceholder);
+                }
+                toggleButtons(false);
+                checkApiKey();
+            });
+
+            // --- Plano de Treino 30 Dias ---
+            generateTrainingBtn.addEventListener('click', async () => {
+                const jobTitle = trainingJobTitleInput.value;
+                toggleButtons(true);
+                showLoader(trainingResultContainer, trainingPlaceholder);
+                const prompt = `Você é o Coordenador de Treinamento e Desenvolvimento do Supermercado Índio. Crie um plano de integração e treinamento (Onboarding) de 30 dias para um novo colaborador no cargo de "${jobTitle}".
+                    Divida o plano em:
+                    - Semana 1: Integração, Segurança e Fundamentos.
+                    - Semana 2: Sombra e Prática Supervisionada.
+                    - Semana 3: Prática Autônoma e KPIs.
+                    - Semana 4: Avaliação e Autonomia Total.
+                    
+                    Para cada semana, liste de 3 a 4 tópicos principais.
+                    Retorne um JSON com a chave "treino_html" contendo uma string HTML (use <h4> para semanas e <ul>/<li> para tópicos).
+                `;
+                
+                const resultText = await callGeminiAPI(prompt);
+                
+                if(resultText) {
+                    try {
+                        const { treino_html } = JSON.parse(resultText);
+                        trainingResultContainer.innerHTML = '';
+                        trainingResultEl.innerHTML = treino_html;
+                        trainingPlaceholder.classList.add('hidden');
+                        trainingResultEl.classList.remove('hidden');
+                        trainingResultContainer.appendChild(trainingResultEl);
+                        addDownloadButton(trainingResultContainer, () => trainingResultEl.innerHTML, `Treino_30d_${jobTitle.replace(/ /g, '_')}.txt`);
+                    } catch (e) {
+                         displayError(trainingResultContainer, trainingPlaceholder, 'Erro ao processar o plano.');
+                    }
+                } else {
+                    displayError(trainingResultContainer, trainingPlaceholder);
+                }
+                toggleButtons(false);
+                checkApiKey();
+            });
+
+            // --- Roteiro Legal ---
+            generateLegalBtn.addEventListener('click', async () => {
+                const jobTitle = legalJobTitleInput.value;
+                const scenario = legalScenarioInput.value;
+
+                if (!scenario) {
+                    displayError(legalResultContainer, legalPlaceholder, 'Por favor, selecione o cenário.');
+                    return;
+                }
+
+                toggleButtons(true);
+                showLoader(legalResultContainer, legalPlaceholder);
+                const prompt = `Você é um Advogado Trabalhista sênior do Supermercado Índio. Crie um roteiro de ação (passo a passo) para um gestor lidar com a seguinte situação envolvendo um "${jobTitle}":
+                    - Cenário: "${scenario}"
+                    
+                    O roteiro deve ser focado em produzir provas e seguir a gradação da pena (Advertência verbal, escrita, suspensão, justa causa).
+                    Seja direto e claro.
+                    Retorne um JSON com a chave "roteiro_html" contendo uma string HTML (use <ol> e <li>).
+                `;
+                
+                const resultText = await callGeminiAPI(prompt);
+                
+                if(resultText) {
+                    try {
+                        const { roteiro_html } = JSON.parse(resultText);
+                        legalResultContainer.innerHTML = '';
+                        legalResultEl.innerHTML = roteiro_html;
+                        legalPlaceholder.classList.add('hidden');
+                        legalResultEl.classList.remove('hidden');
+                        legalResultContainer.appendChild(legalResultEl);
+                        addDownloadButton(legalResultContainer, () => legalResultEl.innerHTML, `Roteiro_${scenario.replace(/ /g, '_')}.txt`);
+                    } catch (e) {
+                         displayError(legalResultContainer, legalPlaceholder, 'Erro ao processar o roteiro.');
+                    }
+                } else {
+                    displayError(legalResultContainer, legalPlaceholder);
+                }
+                toggleButtons(false);
+                checkApiKey();
+            });
+
+            // --- Gerador de Anúncio de Vaga ---
+            generateJobAdBtn.addEventListener('click', async () => {
+                const jobTitle = jobAdTitleInput.value;
+                toggleButtons(true);
+                showLoader(jobAdResultContainer, jobAdPlaceholder);
+                const prompt = `Você é o especialista em Atração de Talentos do Supermercado Índio. Crie um anúncio de vaga (Job Ad) atraente e claro para o cargo de "${jobTitle}".
+                    O anúncio deve ser formatado em texto simples (usando '\\n' para quebras de linha).
+                    Inclua as seções:
+                    - "Quem Somos" (breve parágrafo sobre o Supermercado Índio)
+                    - "Sua Missão" (o propósito do cargo)
+                    - "Responsabilidades" (3-5 bullets)
+                    - "O que Buscamos" (Requisitos, 3-5 bullets)
+                    - "O que Oferecemos" (2-3 benefícios)
+                    - "Como se Candidatar"
+                    
+                    Retorne um JSON com a chave "anuncio_texto".
+                `;
+                
+                const resultText = await callGeminiAPI(prompt);
+
+                jobAdResultContainer.innerHTML = ''; // Clear loader
+                if (resultText) {
+                    try {
+                        const { anuncio_texto } = JSON.parse(resultText);
+                        jobAdPlaceholder.classList.add('hidden');
+                        jobAdResultEl.classList.remove('hidden');
+                        jobAdResultEl.value = anuncio_texto;
+                        jobAdResultContainer.appendChild(jobAdResultEl);
+                        addDownloadButton(jobAdResultContainer, () => jobAdResultEl.value, `Anuncio_${jobTitle.replace(/ /g, '_')}.txt`);
+                    } catch (e) {
+                        displayError(jobAdResultContainer, jobAdPlaceholder, 'Erro ao processar o anúncio.');
+                    }
+                } else {
+                    displayError(jobAdResultContainer, jobAdPlaceholder);
+                }
+                toggleButtons(false);
+                checkApiKey();
+            });
+
+            // --- Gerador de Post Social Interno ---
+            socialPostTypeInput.addEventListener('change', () => {
+                const type = socialPostTypeInput.value;
+                if (type === 'Aniversariante do Mês') {
+                    socialPostSingleEmployeeFields.classList.add('hidden');
+                    socialPostBirthdayFields.classList.remove('hidden');
+                } else {
+                    socialPostSingleEmployeeFields.classList.remove('hidden');
+                    socialPostBirthdayFields.classList.add('hidden');
+                }
+            });
+            
+            const parseUploadedFile = async (file) => {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = async (event) => {
+                        const content = event.target.result;
+                        let text = '';
+                        if (file.type === 'application/pdf') {
+                            try {
+                                const pdf = await pdfjsLib.getDocument({data: content}).promise;
+                                for (let i = 1; i <= pdf.numPages; i++) {
+                                    const page = await pdf.getPage(i);
+                                    const textContent = await page.getTextContent();
+                                    text += textContent.items.map(s => s.str).join('\n');
+                                }
+                                resolve(text);
+                            } catch (error) { reject('Erro ao ler PDF.'); }
+                        } else {
+                            // Assume TXT
+                            text = content;
+                            resolve(text);
+                        }
+                    };
+                    reader.onerror = () => reject('Erro ao ler arquivo.');
+                    
+                    if (file.type === 'application/pdf') {
+                        reader.readAsArrayBuffer(file);
+                    } else {
+                        reader.readAsText(file);
+                    }
+                });
+            };
+
+            uploadNamesListInput.addEventListener('change', async (event) => {
+                const file = event.target.files[0];
+                if (!file) return;
+                
+                uploadLabel.textContent = 'Processando...';
+                try {
+                    const text = await parseUploadedFile(file);
+                    // Limpa o texto, assumindo um nome por linha
+                    const names = text.split('\n').map(name => name.trim()).filter(name => name.length > 0);
+                    socialPostNamesListInput.value = names.join('\n');
+                    uploadLabel.textContent = 'Arquivo Anexado!';
+                    setTimeout(() => { uploadLabel.textContent = 'Anexar Arquivo'; }, 2000);
+                } catch (error) {
+                    uploadLabel.textContent = 'Erro no Upload';
+                     setTimeout(() => { uploadLabel.textContent = 'Anexar Arquivo'; }, 2000);
+                }
+            });
+
+            copyNamesListBtn.addEventListener('click', () => {
+                const textToCopy = socialPostNamesListInput.value;
+                if (!textToCopy) return;
+                try {
+                    const tempTextArea = document.createElement('textarea');
+                    tempTextArea.value = textToCopy;
+                    document.body.appendChild(tempTextArea);
+                    tempTextArea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(tempTextArea);
+                    copyNamesListBtn.textContent = 'Copiado!';
+                    setTimeout(() => { copyNamesListBtn.textContent = 'Copiar Lista'; }, 1500);
+                } catch (err) {
+                    console.error('Falha ao copiar:', err);
+                }
+            });
+
+            const downloadCSV = (text, filename) => {
+                const names = text.split('\n').map(name => `"${name.trim()}"`).join('\n');
+                const csvContent = "data:text/csv;charset=utf-8,Nome\n" + names;
+                const encodedUri = encodeURI(csvContent);
+                const a = document.createElement('a');
+                a.href = encodedUri;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+            };
+            
+            const downloadPDF = async (text, filename, month) => {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+                
+                doc.setFont('Inter', 'bold');
+                doc.setFontSize(18);
+                doc.text(`Aniversariantes de ${month}`, 105, 20, { align: 'center' });
+                
+                doc.setFont('Inter', 'normal');
+                doc.setFontSize(12);
+                
+                const names = text.split('\n').map(name => name.trim()).filter(name => name.length > 0);
+                doc.text(names.join('\n'), 20, 35);
+                
+                doc.save(filename);
+            };
+            
+            downloadCsvBtn.addEventListener('click', () => {
+                const text = socialPostNamesListInput.value;
+                const month = socialPostMonthInput.value || 'mes';
+                if(text) downloadCSV(text, `aniversariantes_${month}.csv`);
+            });
+            
+            downloadPdfBtn.addEventListener('click', async () => {
+                const text = socialPostNamesListInput.value;
+                const month = socialPostMonthInput.value || 'Mês';
+                if(text) await downloadPDF(text, `aniversariantes_${month}.pdf`, month);
+            });
+            
+            generateSocialPostBtn.addEventListener('click', async () => {
+                const type = socialPostTypeInput.value;
+                const jobTitle = socialPostJobTitleInput.value;
+                const name = socialPostNameInput.value;
+                const month = socialPostMonthInput.value;
+                const namesList = socialPostNamesListInput.value;
+                
+                if (!type) {
+                    displayError(socialPostResultContainer, socialPostPlaceholder, 'Por favor, selecione o tipo de post.');
+                    return;
+                }
+
+                let promptContext = '';
+                if (type === 'Aniversariante do Mês') {
+                    if (!month || !namesList) {
+                        displayError(socialPostResultContainer, socialPostPlaceholder, 'Para Aniversariantes, preencha o mês e a lista de nomes.');
+                        return;
+                    }
+                    promptContext = `Tipo: ${type}\nMês: ${month}\nLista de Nomes:\n${namesList}`;
+                } else {
+                     if (!jobTitle || !name) {
+                        displayError(socialPostResultContainer, socialPostPlaceholder, 'Para este post, preencha o cargo e o nome.');
+                        return;
+                    }
+                    promptContext = `Tipo: ${type}\nCargo: ${jobTitle}\nNome: ${name}`;
+                }
+
+                toggleButtons(true);
+                showLoader(socialPostResultContainer, socialPostPlaceholder);
+                
+                const prompt = `Você é o redator de Endomarketing do Supermercado Índio. Crie um texto curto, caloroso e profissional para um post na rede social interna (Workplace/Mural).
+                    
+                    Contexto:
+                    ${promptContext}
+                    
+                    O texto deve ser positivo e usar emojis apropriados.
+                    Retorne um JSON com a chave "post_texto".
+                `;
+                
+                const resultText = await callGeminiAPI(prompt);
+
+                socialPostResultContainer.innerHTML = ''; // Clear loader
+                if (resultText) {
+                    try {
+                        const { post_texto } = JSON.parse(resultText);
+                        socialPostPlaceholder.classList.add('hidden');
+                        socialPostResultEl.classList.remove('hidden');
+                        socialPostResultEl.value = post_texto;
+                        socialPostResultContainer.appendChild(socialPostResultEl);
+                        addDownloadButton(socialPostResultContainer, () => socialPostResultEl.value, `Post_${type.replace(/ /g, '_')}.txt`);
+                    } catch (e) {
+                        displayError(socialPostResultContainer, socialPostPlaceholder, 'Erro ao processar o post.');
+                    }
+                } else {
+                    displayError(socialPostResultContainer, socialPostPlaceholder);
+                }
+                toggleButtons(false);
+                checkApiKey();
+            });
+
+            // --- Gerador de Plano de Sucessão ---
+            generateSuccessionBtn.addEventListener('click', async () => {
+                const jobTitle = successionJobTitleInput.value;
+                toggleButtons(true);
+                showLoader(successionResultContainer, successionPlaceholder);
+                const prompt = `Você é um consultor de RH (CHRO) especialista em planejamento de sucessão para o Supermercado Índio. O cargo chave a ser analisado é "${jobTitle}".
+                    
+                    1.  Liste 2-3 cargos internos que são alimentadores naturais (sucessores em potencial) para esta posição.
+                    2.  Para cada cargo alimentador, liste 2 "Gaps de Competência" (o que falta) para que essa pessoa assuma o cargo de "${jobTitle}".
+                    
+                    Retorne um JSON com a chave "sucessao_html" contendo uma string HTML (use <h4> para o cargo e <ul>/<li> para os gaps).
+                `;
+                
+                const resultText = await callGeminiAPI(prompt);
+                
+                if(resultText) {
+                    try {
+                        const { sucessao_html } = JSON.parse(resultText);
+                        successionResultContainer.innerHTML = '';
+                        successionResultEl.innerHTML = sucessao_html;
+                        successionPlaceholder.classList.add('hidden');
+                        successionResultEl.classList.remove('hidden');
+                        successionResultContainer.appendChild(successionResultEl);
+                        addDownloadButton(successionResultContainer, () => successionResultEl.innerHTML, `Sucessao_${jobTitle.replace(/ /g, '_')}.txt`);
+                    } catch (e) {
+                         displayError(successionResultContainer, successionPlaceholder, 'Erro ao processar o plano.');
+                    }
+                } else {
+                    displayError(successionResultContainer, successionPlaceholder);
+                }
+                toggleButtons(false);
+                checkApiKey();
+            });
+
+            // --- Gerador de DDS ---
+            generateDdsBtn.addEventListener('click', async () => {
+                const jobTitle = ddsJobTitleInput.value;
+                const theme = ddsThemeInput.value;
+                toggleButtons(true);
+                showLoader(ddsResultContainer, ddsPlaceholder);
+                
+                let prompt = `Você é o Técnico de Segurança do Trabalho (TST) do Supermercado Índio. Crie um script para um Diálogo Diário de Segurança (DDS) de 5 minutos.
+                    - Público-Alvo (Setor/Cargo): "${jobTitle}"
+                    ${theme ? `- Tema Específico: "${theme}"` : '- Tema Geral: (Escolha o risco de segurança MAIS COMUM para este setor, ex: cortes, quedas, ergonomia, etc.)'}
+                    
+                    O script deve ser simples, direto e terminar com uma pergunta de checagem para a equipe.
+                    Retorne um JSON com a chave "dds_html" contendo uma string HTML (use <p> e <strong>).
+                `;
+                
+                const resultText = await callGeminiAPI(prompt);
+                
+                if(resultText) {
+                    try {
+                        const { dds_html } = JSON.parse(resultText);
+                        ddsResultContainer.innerHTML = '';
+                        ddsResultEl.innerHTML = dds_html;
+                        ddsPlaceholder.classList.add('hidden');
+                        ddsResultEl.classList.remove('hidden');
+                        ddsResultContainer.appendChild(ddsResultEl);
+                        addDownloadButton(ddsResultContainer, () => ddsResultEl.innerHTML, `DDS_${jobTitle.replace(/ /g, '_')}.txt`);
+                    } catch (e) {
+                         displayError(ddsResultContainer, ddsPlaceholder, 'Erro ao processar o DDS.');
+                    }
+                } else {
+                    displayError(ddsResultContainer, ddsPlaceholder);
+                }
+                toggleButtons(false);
+                checkApiKey();
+            });
+
+            // --- Painel de Performance (Gráfico) ---
+            analisarPerformanceBtn.addEventListener('click', async () => {
+                const jobTitle = cargoSelect.value;
+                toggleButtons(true);
+                showLoader(performanceResultContainer);
+                
+                const prompt = `Para o cargo de "${jobTitle}" no Supermercado Índio, liste de 5 a 6 KPIs essenciais para um dashboard de performance. Para cada KPI, dê um valor simulado de 0 a 100 (representando a performance atual).
+                    Retorne um JSON com a chave "kpis", que deve ser um array de objetos, onde cada objeto tem as chaves "nome_kpi" (use no máximo 2 palavras, ex: "Controle Perdas") e "valor" (número de 0 a 100).`;
+                
+                const resultText = await callGeminiAPI(prompt);
+                
+                if (resultText) {
+                    try {
+                        const { kpis } = JSON.parse(resultText);
+                        const labels = kpis.map(kpi => kpi.nome_kpi.split(' ')); // Chart.js lida bem com arrays de strings
+                        const data = kpis.map(kpi => kpi.valor);
+                        
+                        performanceResultContainer.innerHTML = '<div class="chart-container"><canvas id="performanceChart"></canvas></div>';
+                        const ctx = document.getElementById('performanceChart').getContext('2d');
+                        createOrUpdateRadarChart(ctx, labels, data, `Performance ${jobTitle}`);
+                        
+                    } catch (e) {
+                        displayError(performanceResultContainer, null, 'Erro ao processar os dados do gráfico.');
+                    }
+                } else {
+                    displayError(performanceResultContainer, null);
+                }
+                toggleButtons(false);
+                checkApiKey();
+            });
+
+
+            // --- NEW FEATURE: Termo de Acordo 6x1 & HE ---
+            generateAgreement6x1Btn.addEventListener('click', async () => {
+                toggleButtons(true);
+                showLoader(agreement6x1ResultContainer, agreement6x1Placeholder);
+
+                const prompt = `Você é um consultor jurídico trabalhista sênior, especialista em CLT e varejo, atuando para o Supermercado Índio. Crie um "TERMO DE CIÊNCIA E ACORDO DE JORNADA DE TRABALHO E HORAS EXTRAS". O documento deve ser formal e claro, para o colaborador assinar na admissão ou a qualquer momento. O texto deve obrigatoriamente incluir e deixar claro os seguintes pontos:
+1.  A jornada de trabalho obedece à escala 6x1 (seis dias de trabalho por um de descanso).
+2.  O colaborador declara ciência do seu direito ao descanso interjornada mínimo de 11 (onze) horas consecutivas.
+3.  O colaborador declara ciência de que a realização de horas extras só é permitida mediante autorização prévia e expressa do Gerente da Loja.
+4.  O limite máximo de horas extras diárias é de 1 hora e 30 minutos (uma hora e trinta minutos), e sua realização sem autorização prévia constitui falta disciplinar.
+5.  O documento deve ter campos no final para: Nome do Colaborador, CPF, Data e Assinatura.
+Retorne um JSON com uma única chave "termo_texto", contendo o texto completo e formatado do documento, utilizando '\\n' para quebras de linha.`;
+                
+                const resultText = await callGeminiAPI(prompt);
+
+                agreement6x1ResultContainer.innerHTML = ''; // Clear loader
+                if (resultText) {
+                    try {
+                        const { termo_texto } = JSON.parse(resultText);
+                        agreement6x1Placeholder.classList.add('hidden');
+                        agreement6x1ResultEl.classList.remove('hidden');
+                        agreement6x1ResultEl.value = termo_texto;
+                        agreement6x1ResultContainer.appendChild(agreement6x1ResultEl);
+                        addDownloadButton(agreement6x1ResultContainer, () => agreement6x1ResultEl.value, `Termo_Acordo_6x1_HE.txt`);
+                    } catch (e) {
+                        displayError(agreement6x1ResultContainer, agreement6x1Placeholder, 'Erro ao processar o Termo.');
+                    }
+                } else {
+                    displayError(agreement6x1ResultContainer, agreement6x1Placeholder);
+                }
+                toggleButtons(false);
+                checkApiKey();
+            });
+
+            // --- NEW FEATURE: Avaliação de Desempenho ---
+            generateAppraisalBtn.addEventListener('click', async () => {
+                const jobTitle = appraisalJobTitleInput.value;
+                const timeFrame = appraisalTimeFrameInput.value;
+                const performanceLevel = appraisalPerformanceLevelInput.value;
+                const additionalInfo = appraisalAdditionalInfoInput.value.trim();
+                
+                if (!timeFrame || !performanceLevel) {
+                    displayError(appraisalResultContainer, appraisalPlaceholder, 'Por favor, selecione o tempo de empresa e o nível de performance.');
+                    return;
+                }
+                
+                toggleButtons(true);
+                showLoader(appraisalResultContainer, appraisalPlaceholder);
+
+                const prompt = `
+                    Você é um Diretor de RH (CHRO) estratégico, especialista em gestão de performance para o varejo (Supermercado Índio). Crie um ROTEIRO DE AVALIAÇÃO DE DESEMPENHO estruturado.
+                    
+                    Contexto:
+                    - Cargo Avaliado: '${jobTitle}'
+                    - Período de Avaliação: '${timeFrame}'
+                    - Performance Atual (para tom): '${performanceLevel}'
+                    ${additionalInfo ? `- Informação Adicional de Foco: '${additionalInfo}'` : ''}
+
+                    Instruções:
+                    Gere um roteiro que o gerente deve usar para conduzir a avaliação. O foco da avaliação deve mudar com base no tempo de empresa (Experiência = foco em adaptação e tarefas básicas; Anual = foco em metas de longo prazo e desenvolvimento).
+                    ${additionalInfo ? 'Incorpore a "Informação Adicional de Foco" nos pontos relevantes da avaliação (ex: Pontos Fortes, a Desenvolver ou no Plano de Ação).' : ''}
+                    
+                    O roteiro deve incluir as seguintes seções formatadas para um documento de texto:
+                    1.  AVALIAÇÃO DE METAS E RESULTADOS (KPIs): (Liste 2-3 KPIs chave para este cargo e um espaço para avaliação: [ ] Abaixo [ ] Atende [ ] Excede).
+                    2.  AVALIAÇÃO DE COMPETÊNCIAS COMPORTAMENTAIS: (Liste 3-4 competências chave para este cargo, com foco no período de avaliação, e espaço para avaliação: [ ] Abai xo [ ] Atende [ ] Excede).
+                    3.  PONTOS FORTES: (Um guia para o gerente preencher, com 2-3 exemplos).
+                    4.  PONTOS A DESENVOLVER: (Um guia para o gerente preencher, alinhado com a performance atual e o cargo).
+                    5.  PLANO DE AÇÃO / PRÓXIMOS PASSOS: (Um guia para definir ações futuras).
+                    6.  COMENTÁRIOS DO GESTOR:
+                    7.  COMENTÁRIOS DO COLABORADOR:
+                    
+                    Retorne um JSON com uma única chave "roteiro_avaliacao", contendo o texto completo e formatado do roteiro, utilizando '\\n' para quebras de linha.
+                `;
+                
+                const resultText = await callGeminiAPI(prompt);
+
+                appraisalResultContainer.innerHTML = ''; // Clear loader
+                if (resultText) {
+                    try {
+                        const { roteiro_avaliacao } = JSON.parse(resultText);
+                        appraisalPlaceholder.classList.add('hidden');
+                        appraisalResultEl.classList.remove('hidden');
+                        appraisalResultEl.value = roteiro_avaliacao;
+                        appraisalResultContainer.appendChild(appraisalResultEl);
+                        addDownloadButton(appraisalResultContainer, () => appraisalResultEl.value, `Avaliacao_${jobTitle.replace(/ /g, '_')}_${timeFrame.replace(/ /g, '_')}.txt`);
+                    } catch (e) {
+                        displayError(appraisalResultContainer, appraisalPlaceholder, 'Erro ao processar a avaliação.');
+                    }
+                } else {
+                    displayError(appraisalResultContainer, appraisalPlaceholder);
+                }
+                
+                toggleButtons(false);
+                checkApiKey();
+            });
+
+
+            // --- NEW FEATURE: Organizational Structure ---
+            function renderOrganizationalStructure() {
+                const container = document.getElementById('org-structure-container');
+                if (!container) return;
+
+                const departments = {
+                    'Diretoria & Gerência': [],
+                    'Operações de Loja': [],
+                    'Açougue': [],
+                    'Padaria & Confeitaria': [],
+                    'Logística & Depósito': [],
+                    'Prevenção de Perdas': [],
+                    'Administrativo & Financeiro': [],
+                    'Manutenção & TI': [],
+                    'Serviços Gerais': [],
+                };
+
+                const keywords = {
+                    'Diretoria & Gerência': /Gerente|Sub Gerente|Supervisor|Chefe/i,
+                    'Operações de Loja': /Loja|Caixa|Hortifruti|Promotor|Precificaçao|Atendente de Padaria/i,
+                    'Açougue': /Açougue/i,
+                    'Padaria & Confeitaria': /Padaria|Padeiro|Confeit/i,
+                    'Logística & Depósito': /Depós|Estoque|Conferente|Motorista/i,
+                    'Prevenção de Perdas': /Prevenção|Fiscal de Loja/i,
+                    'Administrativo & Financeiro': /Admin|Financ|DP|RH|Fiscal(?! de)|Comprador|Marketing|Pricing/i,
+                    'Manutenção & TI': /Manutençao|Tecnico Informatica/i,
+                    'Serviços Gerais': /Limpeza|Serviços Gerais/i
+                };
+                
+                function getRoleLevel(title) {
+                    if (/Gerente/i.test(title)) return 1;
+                    if (/Sub Gerente|Supervisor|Chefe/i.test(title)) return 2;
+                    if (/Encarregado/i.test(title)) return 3;
+                    if (/Analista|Tecnico/i.test(title)) return 4;
+                    if (/Assistente|Fiscal|Comprador/i.test(title)) return 5;
+                    return 10; // Default level for operational roles
+                }
+
+                cleanedTitles.forEach(title => {
+                    let assigned = false;
+                    for (const dept in keywords) {
+                        if (keywords[dept].test(title)) {
+                            departments[dept].push(title);
+                            assigned = true;
+                            break;
+                        }
+                    }
+                });
+
+                let html = '';
+                for (const dept in departments) {
+                    const roles = departments[dept];
+                    if (roles.length > 0) {
+                        roles.sort((a, b) => getRoleLevel(a) - getRoleLevel(b));
+                        
+                        html += `
+                            <div class="department-card">
+                                <h3 class="department-title">${dept}</h3>
+                                <div class="roles-list">
+                        `;
+                        roles.forEach(role => {
+                            const level = getRoleLevel(role);
+                            html += `<div class="role-item role-level-${level}">${role}</div>`;
+                        });
+                        html += `
+                                </div>
+                            </div>
+                        `;
+                    }
+                }
+                container.innerHTML = html;
+            }
+
+            renderOrganizationalStructure(); // Call the new function to build the org chart
+
+            closeOsBtn.addEventListener('click', () => osModal.classList.add('hidden'));
+            printOsBtn.addEventListener('click', () => window.print());
+            downloadOsBtn.addEventListener('click', () => {
+                const jobTitle = document.getElementById('os-job-title-text').textContent;
+                const contentContainer = document.getElementById('os-content-to-print');
+
+                const header = `<html xmlns:o='urn:schemas-microsoft-com:office:office' 
+                    xmlns:w='urn:schemas-microsoft-com:office:word' 
+                    xmlns='http://www.w3.org/TR/REC-html40'>
+                    <head>
+                        <meta charset='utf-8'>
+                        <title>Ordem de Serviço - ${jobTitle}</title>
+                        <style>
+                            body { font-family: 'Inter', sans-serif; font-size: 10pt; }
+                            h2, h3 { color: #003F5C; }
+                            ul { list-style-position: inside; padding-left: 0; }
+                            li { margin-bottom: 5px; }
+                        </style>
+                    </head>
+                    <body>`;
+                const footer = "</body></html>";
+                const htmlContent = header + contentContainer.innerHTML + footer;
+
+                const blob = new Blob(['\ufeff', htmlContent], {
+                    type: 'application/msword'
+                });
+                
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `ordem_de_servico_${jobTitle.replace(/ /g, '_')}.doc`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            });
+            
+            checkApiKey(); // Checa a chave de API ao carregar a página
+        });
+    </script>
+</body>
+</html>
+
